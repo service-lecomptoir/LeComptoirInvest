@@ -19,6 +19,10 @@ export const authApi = {
   // than trusting a role copied into local storage, which a user can edit and which
   // stays frozen after a change decided elsewhere.
   me: () => apiClient.get<Me>('/auth/me'),
+  // The language the button chose, kept in the account (28 Nov 2026): the letters sent
+  // with no request behind it speak it. Silent: the switch never waits on it.
+  setLocale: (locale: string) =>
+    apiClient.post<{ locale: string }>('/auth/me/locale', { locale }, { skipErrorToast: true }),
   // « Déconnexion » on the server: the session of this token is closed, so a copy of it
   // stops working. The token is passed in, read before the browser forgets it.
   logout: (token: string) =>

@@ -148,7 +148,8 @@ export default function Login() {
 
       <div className="flex min-w-0 items-center justify-center p-6 bg-white">
         <div className={signingUp ? 'w-full max-w-md' : 'w-full max-w-sm'}>
-          <div className="flex items-center justify-between gap-3 mb-8">
+          {/* `data-bar`: the page's bar, measured on a real screen (theBarsHold). */}
+          <div data-bar className="flex items-center justify-between gap-3 mb-8">
             <Link to="/" className="lg:hidden flex min-w-0 items-center gap-2.5">
               <LogoMark size={32} className="shrink-0 rounded-md text-brand-teal" />
               <span className="truncate text-base font-semibold text-brand-navy tracking-tight">

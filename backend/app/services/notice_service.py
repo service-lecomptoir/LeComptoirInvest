@@ -70,8 +70,9 @@ async def language_of(db: AsyncSession, investor: Investor) -> str:
 
     The order is a decision, not a convenience:
 
-    1. **Their own account's locale**, when they have one. They set it themselves in the
-       switcher, and their own choice outranks whatever the fund typed for them.
+    1. **Their own account's locale**, when they have one and have signed in. They set it
+       themselves (the screen's language at each sign-in, the language button), and their
+       own choice outranks whatever the fund typed for them.
     2. **`Investor.locale`**, what the fund recorded. Most investors have no portal account.
     3. **The product default.** Not a guess - the language the letters were written in.
 
@@ -80,9 +81,17 @@ async def language_of(db: AsyncSession, investor: Investor) -> str:
     from a country is wrong for a whole nation of investors at once, and it is wrong
     silently: the letter goes out looking perfectly normal.
     """
+    # 🔴 AN ACCOUNT THAT NEVER SIGNED IN HAS CHOSEN NOTHING (28 Nov 2026). `User.locale` is
+    # never empty (the column's default is French), so reading it alone let a default
+    # nobody chose outrank the fund's « en ». It is written at each sign-in and by the
+    # language button, both behind a sign-in: an account signed in once holds a choice.
     if investor.user_id is not None:
         chosen = (
-            await db.execute(select(User.locale).where(User.id == investor.user_id))
+            await db.execute(
+                select(User.locale).where(
+                    User.id == investor.user_id, User.last_login_at.is_not(None)
+                )
+            )
         ).scalar_one_or_none()
         if chosen:
             return i18n.normalise(chosen)

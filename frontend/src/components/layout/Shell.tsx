@@ -265,13 +265,18 @@ export function Shell() {
           {/* ⚠️ THE SAME BRAND AS ON THE LEFT, not a variant. Two spellings of the same name
               depending on the size of the screen means the one we look at least falls
               behind the day the name changes. */}
-          <span className="lg:hidden flex items-center gap-2 text-[15px] font-semibold text-white">
+          {/* ⚠️ `min-w-0 truncate`, and the short name on a phone, as Le Comptoir BTP and
+              PDF do: at 320 px « Le Comptoir Invest » was written on three lines beside the
+              language and the account (measured 28 Nov 2026, theBarsHold). The name gives
+              way, the controls never do. */}
+          <span className="lg:hidden flex min-w-0 items-center gap-2 text-[15px] font-semibold text-white">
             <LogoMark size={22} className="shrink-0 text-brand-teal" />
-            {t('brand.full')}
+            <span className="truncate sm:hidden">{t('brand.name')}</span>
+            <span className="hidden truncate sm:inline">{t('brand.full')}</span>
           </span>
 
           {/* Pushes the rest to the right: that is the only thing this bar has to say. */}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             {/* One button, the flag and the code, the list on a click (the owner, 28 Nov
                 2026): the two buttons side by side ran the page 19 px past a 320 px screen. */}
             <LanguageMenu withCode align="right" />

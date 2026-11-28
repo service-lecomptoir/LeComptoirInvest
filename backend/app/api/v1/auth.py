@@ -21,7 +21,7 @@ from app.core.security import (
 )
 from app.database import SESSION
 from app.models.user import User
-from app.core.i18n import pick
+from app.core.i18n import current_lang, normalise, pick
 from app.core.visitor_window import VisitorWindow
 from app.services import (
     licence_state,
@@ -68,6 +68,13 @@ def signed_in(user: User, *, must_change_password: bool | None = None) -> LoginO
     # Kept so a password link knows whether it welcomes somebody (a week) or serves a
     # forgotten password (two hours).
     user.last_login_at = datetime.now(UTC)
+    # 🔴 WHERE THE HOLDER'S LANGUAGE IS WRITTEN, as in the sister products. `User.locale`
+    # decides the language of every letter sent with no request behind it (a password
+    # link, the second factor, a notice to an investor with an account), and nothing
+    # wrote it: every account stayed on the column's default, French (measured 28 Nov
+    # 2026). The screen sends the language it is shown in with every request; a sign-in
+    # is where it is kept, and the language button keeps a later choice (`/me/locale`).
+    user.locale = current_lang()
     return LoginOut(
         access_token=create_access_token(str(user.id), user.role),
         role=user.role,
@@ -299,6 +306,25 @@ async def me(user: User = Depends(current_user)):
         == licence_state.SUBSCRIPTION_SUSPENDED,
         subscription_ended=user.licence_held == licence_state.LICENCE_ENDED,
     )
+
+
+class LocaleIn(BaseModel):
+    locale: str | None = Field(default=None, max_length=10)
+
+
+@router.post("/me/locale")
+async def set_my_locale(
+    data: LocaleIn,
+    user: User = Depends(current_user),
+    db: AsyncSession = SESSION,
+):
+    """The language button keeps the language chosen in the account, at once (Le Comptoir
+    Immo's route): the letters sent with no request behind it follow the holder's choice,
+    not the language of their last sign-in. A display preference of the account itself,
+    open to every role. A language the product does not speak is kept as its default."""
+    user.locale = normalise(data.locale)
+    await db.commit()
+    return {"locale": user.locale}
 
 
 class ChangePasswordIn(BaseModel):

@@ -84,7 +84,8 @@ export default function SetPassword() {
   return (
     <div className="min-h-screen bg-white flex items-start justify-center p-6">
       <div className="w-full max-w-sm">
-        <div className="flex items-center justify-between mb-8">
+        {/* `data-bar`: the page's bar, measured on a real screen (theBarsHold). */}
+        <div data-bar className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-2.5">
             <LogoMark size={32} className="shrink-0 rounded-md" />
             <span className="text-base font-semibold text-brand-navy tracking-tight">

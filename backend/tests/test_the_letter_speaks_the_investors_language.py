@@ -16,7 +16,7 @@ fund would chase an investor for a letter that never left.
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
@@ -57,6 +57,10 @@ async def _setup(
             account_name="Lecteur",
             role=INVESTOR,
             locale=account_locale,
+            # The account's language is a choice once its holder has signed in (the
+            # sign-in and the language button write it): never signed in, it says nothing
+            # (test_the_account_keeps_its_language).
+            last_login_at=datetime.now(UTC),
         )
         db.add(user)
         await db.flush()

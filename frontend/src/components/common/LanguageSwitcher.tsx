@@ -3,6 +3,8 @@ import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import clsx from 'clsx'
 import { SUPPORTED_LANGS } from '@/i18n'
+import { authApi } from '@/api'
+import { useAuthStore } from '@/store/authStore'
 
 /**
  * Flags drawn in SVG, never as emoji.
@@ -67,6 +69,14 @@ export function LanguageMenu({ withCode = false, align = 'left' }: {
   const current = (i18n.resolvedLanguage || i18n.language || 'fr').slice(0, 2)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+
+  // Switches the screen AND, signed in, keeps the language in the account (best effort,
+  // as Le Comptoir Immo does): the letters sent with no request behind it follow it.
+  const switchTo = (code: string) => {
+    void i18n.changeLanguage(code)
+    if (isAuthenticated) authApi.setLocale(code).catch(() => {})
+  }
 
   useEffect(() => {
     if (!open) return
@@ -118,7 +128,7 @@ export function LanguageMenu({ withCode = false, align = 'left' }: {
                 lang={l.code}
                 onClick={() => {
                   setOpen(false)
-                  void i18n.changeLanguage(l.code)
+                  switchTo(l.code)
                 }}
                 className={clsx(
                   'flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm transition-colors',
