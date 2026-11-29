@@ -253,15 +253,23 @@ async def check_investor_quota(
     # 2026): « 12,50 € » to a French reader, « €12.50 » to an English one, never « 12.5 € ».
     price = display.amount(view["price"], billing_currency())
     if view["verdict"] == BLOCKED:
+        # Two whole sentences, one per count: the catalogue of the other languages reads
+        # each one as written (`i18n_sentences`), never a fragment chosen at run time.
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
             pick(
-                f"Limite d'investisseurs atteinte ({current}/{limit})"
-                + (f" : cette opération en ajouterait {adding}." if adding > 1 else ".")
-                + " Passez à une offre supérieure pour en enregistrer d'autres.",
-                f"Investor limit reached ({current}/{limit})"
-                + (f": this would add {adding}." if adding > 1 else ".")
-                + " Move to a larger plan to register more.",
+                f"Limite d'investisseurs atteinte ({current}/{limit}) : cette opération "
+                f"en ajouterait {adding}. Passez à une offre supérieure pour en "
+                "enregistrer d'autres.",
+                f"Investor limit reached ({current}/{limit}): this would add {adding}. "
+                "Move to a larger plan to register more.",
+            )
+            if adding > 1
+            else pick(
+                f"Limite d'investisseurs atteinte ({current}/{limit}). Passez à une offre "
+                "supérieure pour en enregistrer d'autres.",
+                f"Investor limit reached ({current}/{limit}). Move to a larger plan to "
+                "register more.",
             ),
         )
 

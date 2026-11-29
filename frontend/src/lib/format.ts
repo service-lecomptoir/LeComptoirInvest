@@ -1,4 +1,4 @@
-import i18n from '@/i18n'
+import i18n, { INTL_TAGS, resolveLang } from '@/i18n'
 import { dayOf } from './day'
 
 /**
@@ -31,9 +31,10 @@ import { dayOf } from './day'
  */
 export const EMPTY = '-'
 
-function activeLocale(): string {
-  const lang = i18n.resolvedLanguage || i18n.language || 'fr'
-  return lang.startsWith('en') ? 'en-GB' : 'fr-FR'
+/** The `Intl` tag of the reader's language: « es-CO » writes « 1.234,50 », « pt-BR » the
+ *  same, the values never change, only their writing. */
+export function activeLocale(): string {
+  return INTL_TAGS[resolveLang(i18n.resolvedLanguage || i18n.language)]
 }
 
 const MINOR_UNITS: Record<string, number> = {
@@ -118,7 +119,8 @@ export function instant(value: string | null | undefined): string {
 }
 
 /** A percentage from a fraction: « 8,00 % » in French (no-break space), « 8.00% » in English,
- *  as the server writes it in the letters (`app/core/display.py`). */
+ *  « 8,00% » in Spanish and Brazilian Portuguese, as the server writes it in the letters
+ *  (`app/core/display.py`). */
 export function percent(fraction: number | null | undefined, digits = 2): string {
   if (fraction === null || fraction === undefined || !Number.isFinite(fraction)) return '-'
   const figure = number(fraction * 100, digits)

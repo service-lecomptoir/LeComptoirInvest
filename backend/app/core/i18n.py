@@ -24,22 +24,52 @@ were written in rather than on an English half-translation.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from functools import cache
+from pathlib import Path
 
 #: The languages this product actually carries. A code outside it falls back rather than
-#: raising: a browser asking for Portuguese must get a readable page, not a 500.
-SUPPORTED: tuple[str, ...] = ("fr", "en")
+#: raising: a browser asking for Dutch must get a readable page, not a 500.
+#:
+#: 🔴 SPANISH AND BRAZILIAN PORTUGUESE SINCE 29 NOV 2026 (the owner, 28 Nov: « oui », the
+#: four languages of the other products). « pt-BR » is a code of its own, never cut to
+#: « pt »: cut, it read as unknown and fell back to French. THE one list of the server: a
+#: guard holds it equal to the screen's catalogues and to the files below.
+SUPPORTED: tuple[str, ...] = ("fr", "en", "es", "pt-BR")
 DEFAULT = "fr"
+#: The languages the code does not carry in-line: read from `locales/<lang>.json`, a
+#: catalogue keyed by the French sentence (Le Comptoir Immo's mechanism). Every supported
+#: language but the two written beside each other at each call site.
+CATALOGUE_LANGS: tuple[str, ...] = tuple(c for c in SUPPORTED if c not in ("fr", "en"))
+_LOCALES = Path(__file__).resolve().parent / "locales"
 
 _current_lang: ContextVar[str] = ContextVar("current_lang", default=DEFAULT)
 
 
+def resolve(lang: str | None) -> str | None:
+    """The supported language a code stands for, or None: the code itself when it is one
+    of ours (case-insensitively, « pt-br » included), else the supported language whose
+    base it shares (« es-CO » reads Spanish, « pt » and « pt-PT » Brazilian Portuguese)."""
+    raw = (lang or "").strip().lower()
+    if not raw:
+        return None
+    for code in SUPPORTED:
+        if code.lower() == raw:
+            return code
+    base = raw[:2]
+    for code in SUPPORTED:
+        if code[:2] == base:
+            return code
+    return None
+
+
 def normalise(lang: str | None) -> str:
     """A language code reduced to one this product serves, or the default."""
-    code = (lang or DEFAULT).strip().lower()[:2]
-    return code if code in SUPPORTED else DEFAULT
+    return resolve(lang) or DEFAULT
 
 
 def set_current_lang(lang: str | None) -> None:
@@ -78,21 +108,80 @@ def lang_from_accept_language(header: str | None) -> str:
     if not header:
         return DEFAULT
     for part in header.split(","):
-        code = part.split(";")[0].strip().lower()[:2]
-        if code in SUPPORTED:
+        code = resolve(part.split(";")[0])
+        if code:
             return code
     return DEFAULT
 
 
+_SLOT = re.compile(r"(\{\d+\})")
+
+
+@cache
+def _catalogue(
+    lang: str,
+) -> tuple[dict[str, str], tuple[tuple[re.Pattern[str], str], ...]]:
+    """(exact sentences, patterns) of one catalogue language. A pattern key holds `{0}`,
+    `{1}`… where the French f-string held a value; it becomes a regex whose groups are
+    carried into the translation, in whatever order the language wants. A missing or
+    unreadable file is an empty catalogue: the reader gets French, never a 500."""
+    try:
+        raw: dict[str, str] = json.loads((_LOCALES / f"{lang}.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}, ()
+    exact: dict[str, str] = {}
+    patterns: list[tuple[re.Pattern[str], str]] = []
+    for fr, tr in raw.items():
+        if _SLOT.search(fr):
+            regex = "".join(
+                "(.*?)" if _SLOT.fullmatch(piece) else re.escape(piece)
+                for piece in _SLOT.split(fr)
+                if piece != ""
+            )
+            patterns.append((re.compile(regex, re.DOTALL), tr))
+        else:
+            exact[fr] = tr
+    return exact, tuple(patterns)
+
+
+def _translate(text: str, lang: str) -> str | None:
+    """The catalogue's rendering of a French sentence, or None when it does not know it."""
+    exact, patterns = _catalogue(lang)
+    hit = exact.get(text)
+    if hit:
+        return hit
+    for regex, tr in patterns:
+        m = regex.fullmatch(text)
+        if m:
+            out = tr
+            for i in range(1, (m.re.groups or 0) + 1):
+                out = out.replace("{" + str(i - 1) + "}", m.group(i))
+            return out
+    return None
+
+
 def pick(fr: str, en: str) -> str:
-    """The one of these two the current reader should see.
+    """The one of these two the current reader should see; Spanish and Brazilian
+    Portuguese read the French through their catalogue.
 
     ⚠️ BOTH SENTENCES SIT SIDE BY SIDE AT THE CALL SITE, and that is deliberate. A key into a
     catalogue somewhere else is tidier and makes the two versions drift: the day somebody
     rewords the French refusal, the English one keeps the old wording and nobody notices,
-    because nobody reads the language they do not speak.
+    because nobody reads the language they do not speak. The catalogue of the two other
+    languages is keyed by the French sentence itself, so a reworded French is a missing
+    translation, which a guard refuses (`test_the_server_speaks_four_languages.py`).
+
+    A sentence the catalogue does not know reads in French: the fallback Le Comptoir Immo's
+    owner chose, readable rather than empty.
     """
-    return en if current_lang() == "en" else french_colons(fr)
+    lang = current_lang()
+    if lang == "en":
+        return en
+    if lang in CATALOGUE_LANGS:
+        translated = _translate(fr, lang)
+        if translated is not None:
+            return translated
+    return french_colons(fr)
 
 
 #: The no-break space French typography puts before a colon.
@@ -113,6 +202,7 @@ def french_colons(text: str) -> str:
 
 
 __all__ = [
+    "CATALOGUE_LANGS",
     "DEFAULT",
     "SUPPORTED",
     "current_lang",
@@ -120,6 +210,7 @@ __all__ = [
     "lang_from_accept_language",
     "normalise",
     "pick",
+    "resolve",
     "set_current_lang",
     "use_lang",
 ]

@@ -148,7 +148,7 @@ describe('the guide', () => {
   })
 
   it('says what each screen is for and how to use it, in every language', async () => {
-    expect(LANGS).toEqual(expect.arrayContaining(['fr', 'en']))
+    expect(LANGS).toEqual(expect.arrayContaining(['fr', 'en', 'es', 'pt-BR']))
     const empty: string[] = []
     for (const lang of LANGS) {
       const catalogue = (await import(`../i18n/locales/${lang}.json`)).default

@@ -11,7 +11,7 @@ import {
   invoiceDueOf,
   invoicePeriod,
 } from '@/components/billing/invoiceDue'
-import { day } from '@/lib/format'
+import { activeLocale, day } from '@/lib/format'
 import { endedWords, subscriptionBannerOf } from '@/lib/subscriptionBanner'
 import { useAuthStore } from '@/store/authStore'
 import type { BillingSubscription } from '@/types'
@@ -43,7 +43,7 @@ function dismissedForTheSession(): boolean {
  * Silent on failure: an informational banner must not add an error to the screen.
  */
 export function SubscriptionBanner() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const role = useAuthStore((s) => s.role)
   const [info, setInfo] = useState<BillingSubscription | null>(null)
   const [isDemo, setIsDemo] = useState<boolean | null>(null)
@@ -76,7 +76,7 @@ export function SubscriptionBanner() {
         : 'bg-blue-50 text-blue-900'
   const Icon = kind === 'billing-starts' || kind === 'invoice-due' ? CreditCard : AlertTriangle
   // The month in full and the amount in the invoice's currency, in the reader's language.
-  const locale = i18n.resolvedLanguage || i18n.language || 'fr'
+  const locale = activeLocale()
   const owed = invoice && {
     period: invoicePeriod(invoice, locale),
     amount: invoiceAmount(invoice, locale),

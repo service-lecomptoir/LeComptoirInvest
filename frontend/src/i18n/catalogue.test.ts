@@ -21,9 +21,12 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import fr from './locales/fr.json'
-import en from './locales/en.json'
 import { copiedKeys } from './copyRule'
+import { EVERY_CATALOGUE } from './everyCatalogue'
+
+const { fr } = EVERY_CATALOGUE
+/** Every catalogue but the French one, each held to it (four languages since 29 Nov 2026). */
+const OTHERS = Object.entries(EVERY_CATALOGUE).filter(([lang]) => lang !== 'fr')
 
 const SRC = join(__dirname, '..')
 const ACCENTED = /[àâäçéèêëîïôöùûüÿœÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒ]/
@@ -34,7 +37,7 @@ const ACCENTED = /[àâäçéèêëîïôöùûüÿœÀÂÄÇÉÈÊËÎÏÔÖÙ�
  *  assertion speaks to whoever reads the failure, never to a user. The first version named
  *  the files one by one, and the guard fired on the very next test I wrote. A list that has
  *  to be lengthened on every addition is a list that ends up being emptied. */
-const EXEMPT = new Set(['fr.json', 'en.json', 'index.ts'])
+const EXEMPT = new Set(['index.ts'])
 const IS_TEST = /\.test\.tsx?$/
 
 function walk(dir: string): string[] {
@@ -75,20 +78,36 @@ describe('the interface is translated, not written twice', () => {
       .toEqual([])
   })
 
-  it('both catalogues hold the same keys', () => {
-    const frKeys = flatten(fr as Record<string, unknown>).map(([k]) => k).sort()
-    const enKeys = flatten(en as Record<string, unknown>).map(([k]) => k).sort()
-    expect(enKeys).toEqual(frKeys)
+  it('every catalogue holds the same keys as the French one', () => {
+    const frKeys = flatten(fr).map(([k]) => k).sort()
+    expect(OTHERS.length).toBeGreaterThanOrEqual(3)
+    for (const [lang, catalogue] of OTHERS) {
+      expect(flatten(catalogue).map(([k]) => k).sort(), lang).toEqual(frKeys)
+    }
   })
 
-  it('no English entry is a copy of its French counterpart', () => {
-    const frMap = Object.fromEntries(flatten(fr as Record<string, unknown>))
-    const enMap = Object.fromEntries(flatten(en as Record<string, unknown>))
-    // 🔴 THE RULE LIVES IN `copyRule.ts`, AND NOT HERE. It was written twice: here
-    // and in `scripts/i18n-check.mjs`. Adding `brand.full` brought both down, one
-    // after the other -- and the first thing one does in front of a red guard one
-    // believes to have fixed is to doubt the guard.
-    const copied = copiedKeys(frMap, enMap)
-    expect(copied, `Recopiés du français : ${copied.join(', ')}`).toEqual([])
+  it('no entry of another language is a copy of its French counterpart', () => {
+    const frMap = Object.fromEntries(flatten(fr))
+    for (const [lang, catalogue] of OTHERS) {
+      // 🔴 THE RULE LIVES IN `copyRule.ts`, AND NOT HERE. It was written twice: here
+      // and in `scripts/i18n-check.mjs`. Adding `brand.full` brought both down, one
+      // after the other -- and the first thing one does in front of a red guard one
+      // believes to have fixed is to doubt the guard.
+      const copied = copiedKeys(frMap, Object.fromEntries(flatten(catalogue)))
+      expect(copied, `${lang} : recopiés du français : ${copied.join(', ')}`).toEqual([])
+    }
+  })
+
+  it('every translation fills in the values and the tags of its French text', () => {
+    const markers = (value: unknown) =>
+      (String(value).match(/\{\{\s*[\w.]+\s*\}\}|<\/?[\w]+\s*\/?>/g) ?? []).map((m) => m.replace(/\s+/g, '')).sort()
+    const frMap = Object.fromEntries(flatten(fr))
+    const unlike: string[] = []
+    for (const [lang, catalogue] of OTHERS) {
+      for (const [key, text] of flatten(catalogue)) {
+        if (key in frMap && markers(frMap[key]).join(' ') !== markers(text).join(' ')) unlike.push(`${lang}:${key}`)
+      }
+    }
+    expect(unlike).toEqual([])
   })
 })

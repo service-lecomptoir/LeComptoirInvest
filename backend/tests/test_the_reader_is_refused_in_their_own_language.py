@@ -102,12 +102,18 @@ async def test_a_reader_who_says_nothing_is_answered_in_french(client, db):
 async def test_a_language_this_product_does_not_carry_falls_back_rather_than_failing(
     client, db
 ):
-    """⚠️ A BROWSER ASKING FOR PORTUGUESE MUST GET A READABLE PAGE, NOT A 500. The header is
-    written by whoever is calling, and refusing it is a refusal of the whole request."""
+    """⚠️ A BROWSER ASKING FOR DUTCH MUST GET A READABLE PAGE, NOT A 500. The header is
+    written by whoever is calling, and refusing it is a refusal of the whole request.
+    Portuguese was the example until 29 Nov 2026, when the product began to carry it: a
+    Brazilian reader now reads the catalogue's sentence."""
     await _account(db)
 
-    assert await _wrong_password(client, "pt-BR") == "Identifiants incorrects."
+    assert await _wrong_password(client, "nl-NL") == "Identifiants incorrects."
     assert await _wrong_password(client, "en-GB,en;q=0.9") == "Wrong credentials."
+    assert await _wrong_password(client, "pt-BR") == "Credenciais incorretas."
+    assert (
+        await _wrong_password(client, "es-CO,es;q=0.9") == "Credenciales incorrectas."
+    )
 
 
 def test_forcing_a_language_for_a_block_puts_back_what_it_found():

@@ -4,7 +4,7 @@
  */
 
 import { afterEach, describe, expect, it } from 'vitest'
-import i18n from '@/i18n'
+import i18n, { SUPPORTED_LANGS } from '@/i18n'
 import { bannerDay, endedWords } from './subscriptionBanner'
 import { useToastStore } from '@/store/toast'
 import client from '@/api/client.ts?raw'
@@ -47,7 +47,7 @@ describe('the banner of an ended subscription', () => {
 
 describe('a banner writes its day JJ/MM/AAAA', () => {
   it('in every language', async () => {
-    for (const lang of ['fr', 'en']) {
+    for (const { code: lang } of SUPPORTED_LANGS) {
       await i18n.changeLanguage(lang)
       expect(bannerDay('2026-12-01')).toBe('01/12/2026')
     }

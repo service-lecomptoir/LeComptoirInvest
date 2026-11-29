@@ -146,6 +146,45 @@ async def test_the_letter_follows_the_investor_and_not_the_manager_who_clicked(d
     assert "Référence" not in prepared.notice.body
 
 
+@pytest.mark.parametrize(
+    ("locale", "subject", "reference", "amount", "due"),
+    [
+        (
+            "es",
+            "Llamado de capital",
+            "Referencia que debe indicar",
+            "€ 10.000,00",
+            "10 de febrero de 2026",
+        ),
+        (
+            "pt-BR",
+            "Chamada de capital",
+            "Referência a informar",
+            "€ 10.000,00",
+            "10 de fevereiro de 2026",
+        ),
+    ],
+)
+async def test_a_spanish_or_brazilian_investor_reads_the_letter_in_their_language(
+    db, locale, subject, reference, amount, due
+):
+    """Spanish and Brazilian Portuguese since 29 Nov 2026: the words come from the server's
+    catalogue, the amount and the day are written as that reader writes them, the values
+    unchanged. The caller reads French."""
+    call = await _setup(db, investor_locale=locale)
+
+    with i18n.use_lang("fr"):
+        prepared = await notice_service.prepare(db, call=call, as_of=CALLED_ON)
+
+    assert prepared.language == locale
+    assert prepared.notice.subject.startswith(subject)
+    assert reference in prepared.notice.body
+    assert amount in prepared.notice.body
+    assert due in prepared.notice.body
+    assert "Référence" not in prepared.notice.body
+    assert "Appel de fonds" not in prepared.notice.subject
+
+
 async def test_the_caller_s_language_comes_back_afterwards(db):
     """⚠️ `use_lang` RESTORES, and the letter must not leave the caller in the investor's
     language: the very next refusal on the same request would come back in it."""

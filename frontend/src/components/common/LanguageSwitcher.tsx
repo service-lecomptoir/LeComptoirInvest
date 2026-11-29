@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import clsx from 'clsx'
-import { SUPPORTED_LANGS } from '@/i18n'
+import { SUPPORTED_LANGS, resolveLang } from '@/i18n'
 import { authApi } from '@/api'
 import { useAuthStore } from '@/store/authStore'
 
@@ -42,6 +42,24 @@ function Flag({ code, className = '' }: { code: string; className?: string }) {
       </svg>
     )
   }
+  if (code === 'es') {
+    return (
+      <svg viewBox="0 0 3 2" className={className} aria-hidden="true">
+        <rect width="3" height="2" fill="#AA151B" />
+        <rect y="0.5" width="3" height="1" fill="#F1BF00" />
+      </svg>
+    )
+  }
+  if (code === 'pt-BR') {
+    return (
+      <svg viewBox="0 0 20 14" className={className} aria-hidden="true">
+        <rect width="20" height="14" fill="#009C3B" />
+        <path d="M10 1.7 L18.3 7 L10 12.3 L1.7 7 Z" fill="#FFDF00" />
+        <circle cx="10" cy="7" r="3.1" fill="#002776" />
+        <path d="M7 6.4 Q10 5.6 13 7.4" stroke="#fff" strokeWidth={0.6} fill="none" />
+      </svg>
+    )
+  }
   return <span className="text-[10px] font-semibold">{code.toUpperCase()}</span>
 }
 
@@ -65,8 +83,9 @@ export function LanguageMenu({ withCode = false, align = 'left' }: {
   align?: 'left' | 'right'
 } = {}) {
   const { i18n, t } = useTranslation()
-  // Two languages, both two-letter codes: the cut is the code itself.
-  const current = (i18n.resolvedLanguage || i18n.language || 'fr').slice(0, 2)
+  // 🔴 `resolveLang`, NEVER `.slice(0, 2)`: « pt-BR » cut to « pt » named no language, and
+  // the button lost its flag and its tick (the code still shows « pt », short for the bar).
+  const current = resolveLang(i18n.resolvedLanguage || i18n.language)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)

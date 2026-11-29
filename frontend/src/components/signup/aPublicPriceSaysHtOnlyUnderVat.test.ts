@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import fr from '@/i18n/locales/fr.json'
-import en from '@/i18n/locales/en.json'
+import { EVERY_CATALOGUE } from '@/i18n/everyCatalogue'
 import PRICING from '@/pages/Pricing.tsx?raw'
 import SIGNUP_FORM from './SignupForm.tsx?raw'
 
@@ -14,7 +13,7 @@ import SIGNUP_FORM from './SignupForm.tsx?raw'
  * the tax only beside a positive rate (`chargesVat`, `taxWordKey`), nothing when it is missing.
  */
 
-const TAX_WORDS = /hors tax|\bHT\b|TTC|en sus|TVA|\btax|VAT/i
+const TAX_WORDS = /hors tax|\bHT\b|TTC|en sus|TVA|\btax|VAT|\bIVA\b|impuesto|imposto/i
 
 describe('a public subscription price', () => {
   it('has the pricing card say the tax only under a positive rate, at Alice\'s rate', () => {
@@ -28,9 +27,9 @@ describe('a public subscription price', () => {
     expect(SIGNUP_FORM).not.toMatch(/t\('signup\.planHint'\)/)
   })
 
-  it('has the hint without any tax in both languages', () => {
-    for (const [lang, cat] of [['fr', fr], ['en', en]] as const) {
-      const words = cat.signup.planHintNoTax
+  it('has the hint without any tax in every language', () => {
+    for (const [lang, cat] of Object.entries(EVERY_CATALOGUE)) {
+      const words = (cat.signup as Record<string, string>).planHintNoTax
       expect(words, lang).toBeTruthy()
       expect(words, lang).not.toMatch(TAX_WORDS)
     }

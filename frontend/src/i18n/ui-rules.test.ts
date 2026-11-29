@@ -13,6 +13,10 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const SRC = join(__dirname, '..')
+/** Every catalogue of the folder: a language added is held to the rule with no line here. */
+const LANGS = readdirSync(join(SRC, 'i18n', 'locales'))
+  .filter((f) => f.endsWith('.json'))
+  .map((f) => f.slice(0, -'.json'.length))
 // ⚠️ A LINE ENDS WITH OR WITHOUT A CARRIAGE RETURN: git checks the sources out in CRLF on
 // Windows (`core.autocrlf`), and a closing tag compared with its trailing CR never
 // matched, so a block ran to the end of the file and blamed the help of another form.
@@ -40,7 +44,7 @@ describe('pas de tiret cadratin dans ce qui est vu', () => {
   const INTERDITS = /[—–]/
 
   it("les deux catalogues n'en contiennent aucun", () => {
-    for (const lang of ['fr', 'en']) {
+    for (const lang of LANGS) {
       const raw = readFileSync(join(SRC, `i18n/locales/${lang}.json`), 'utf8')
       const fautifs = raw
         .split(EOL)

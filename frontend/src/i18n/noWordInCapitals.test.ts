@@ -12,10 +12,13 @@
 import { describe, expect, it } from 'vitest'
 import fr from './locales/fr.json'
 import en from './locales/en.json'
+import { EVERY_CATALOGUE } from './everyCatalogue'
 
 const ACRONYMS = new Set([
   'BIC', 'CAMT', 'DPI', 'FAQ', 'GDPR', 'HT', 'HTTPS', 'IBAN', 'JSON', 'PDF', 'QR', 'RGPD', 'RVPI', 'SEPA',
   'SIREN', 'SIRET', 'TTC', 'TVA', 'TVPI', 'VAT',
+  // The value added tax in Spanish and Portuguese, the Brazilian postcode (29 Nov 2026).
+  'CEP', 'IVA',
 ])
 
 function flat(node: unknown, path = ''): [string, string][] {
@@ -33,7 +36,8 @@ function shouted(text: string): string[] {
 
 describe('the catalogues', () => {
   it('write no word in capitals, acronyms aside', () => {
-    const found = [...flat(fr).map(([k, v]) => [`fr:${k}`, v]), ...flat(en).map(([k, v]) => [`en:${k}`, v])]
+    const found = Object.entries(EVERY_CATALOGUE)
+      .flatMap(([lang, catalogue]) => flat(catalogue).map(([k, v]) => [`${lang}:${k}`, v]))
       .flatMap(([k, v]) => shouted(v).map((w) => `${k} ${w}`))
     expect(found, found.join(' | ')).toEqual([])
   })

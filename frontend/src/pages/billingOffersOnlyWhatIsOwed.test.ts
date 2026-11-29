@@ -51,7 +51,7 @@ describe('« Mon abonnement » offers what is owed, and only that', () => {
 
   it('has its words in every language, each written for its reader', () => {
     const languages = Object.entries(LOCALES)
-    expect(languages.length).toBe(2)
+    expect(languages.length).toBe(4)
     const french = languages.find(([file]) => file.endsWith('/fr.json'))![1].default.billing
     for (const [file, { default: catalogue }] of languages) {
       for (const key of ['upToDate', 'demoAccount', 'invoiceSettle']) {

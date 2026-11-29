@@ -1,15 +1,17 @@
 import { useTranslation } from 'react-i18next'
 import { apiClient } from '@/api/client'
+import { INTL_TAGS, resolveLang } from '@/i18n'
 
 /**
  * The words and the server `PlanChangeOffer` uses in THIS product (`planOfferKit.tsx`
  * holds its window, fields, bubble and buttons): kept apart so the kit exports components only.
  */
 
-/** The words under `planChange`, in the reader's language, and that language. */
+/** The words under `planChange`, in the reader's language, and the `Intl` tag its amounts
+ *  and days are written with (« es-CO », « pt-BR »: the same as every other screen). */
 export function usePlanWords(): { t: (key: string, vars?: Record<string, unknown>) => string; language: string } {
   const { t, i18n } = useTranslation()
-  return { t: (key, vars) => String(t(`planChange.${key}`, vars ?? {})), language: i18n.language }
+  return { t: (key, vars) => String(t(`planChange.${key}`, vars ?? {})), language: INTL_TAGS[resolveLang(i18n.language)] }
 }
 
 export const planHttp = {

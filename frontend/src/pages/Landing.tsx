@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, ArrowDownLeft, ArrowUpRight, Mail, Menu, Minus, Plus, Scale, X } from 'lucide-react'
-import i18n from '@/i18n'
+import i18n, { resolveLang, type LangCode } from '@/i18n'
 import { useContactEmail } from '@/lib/contact'
 import { GUIDE_SECTIONS, type GuideCard } from '@/lib/guide'
 import { LogoMark } from '@/components/common/Logo'
@@ -385,7 +385,7 @@ function useLandingSeo(language: string) {
     upsertMeta('property', 'og:title', title)
     upsertMeta('property', 'og:description', desc)
     upsertMeta('property', 'og:type', 'website')
-    upsertMeta('property', 'og:locale', language.startsWith('en') ? 'en_GB' : 'fr_FR')
+    upsertMeta('property', 'og:locale', OG_LOCALES[resolveLang(language)])
     upsertMeta('property', 'og:site_name', 'Le Comptoir Invest')
 
     const ld = document.createElement('script')
@@ -418,6 +418,9 @@ function useLandingSeo(language: string) {
     }
   }, [language])
 }
+
+/** The Open Graph locale of each language (`og:locale`). */
+const OG_LOCALES: Record<LangCode, string> = { fr: 'fr_FR', en: 'en_GB', es: 'es_LA', 'pt-BR': 'pt_BR' }
 
 export default function Landing() {
   const { i18n: instance } = useTranslation()

@@ -120,9 +120,24 @@ l'investisseur — et non une seule avec des lignes grisées.
 | `Portfolio` `Calls` `MyDistributions` `Statement` | l'espace de l'investisseur |
 | `profile/SecuritySection` + `security/TwoFactorStep` + `security/TwoFactorBanner` | Mon profil › Sécurité (QR code, codes de secours montrés une fois, nouveaux codes, désactivation avec mot de passe et code), l'étape « Code de vérification » de la connexion (aussi après un lien de mot de passe), le bandeau « Protégez votre compte » pour qui gère le fonds |
 
-**Français et anglais**, sélecteur à drapeaux SVG, clé de stockage partagée avec les
-produits frères (`lecomptoir-lang`). Le catalogue anglais est **écrit à la main** et
-`npm run i18n:check` refuse une entrée anglaise identique à sa version française.
+**Français, anglais, espagnol et portugais du Brésil** (les deux derniers depuis le 29 nov.
+2026, décision du propriétaire du 28 nov.), un seul bouton de langue à drapeaux SVG, clé de
+stockage partagée avec les produits frères (`lecomptoir-lang`). Une langue se déclare dans
+`SUPPORTED_LANGS` (`src/i18n/index.ts`) et par son catalogue `src/i18n/locales/<code>.json` ;
+`resolveLang` est la seule porte d'un code (« pt-BR » n'est jamais coupé en « pt », « es-CO »
+lit l'espagnol). Les catalogues sont **écrits à la main** et `npm run i18n:check` refuse, pour
+chacun, une clé manquante ou en trop, une entrée identique à sa version française et une
+variable ou une balise perdue. Montants, jours et pourcentages suivent la langue
+(`INTL_TAGS` : `es-CO`, `pt-BR`), jamais leur valeur.
+
+Côté serveur, le français et l'anglais restent côte à côte au site d'appel (`pick(fr, en)`) ;
+l'espagnol et le portugais vivent dans `app/core/locales/<code>.json`, un catalogue clé = la
+phrase française (le mécanisme d'Immo), lu par `pick` ; une phrase formatée y est un motif
+`{0}`, `{1}`. `app/core/i18n_sentences.py` inventorie chaque phrase d'un `pick` et
+`tests_unit/test_the_server_speaks_four_languages.py` refuse une phrase sans ses deux
+traductions : reformuler le français, c'est rouvrir la traduction. Une phrase inconnue du
+catalogue se lit en français. Les textes juridiques (CGU, CGV, accord, confidentialité)
+viennent d'Alice dans la langue demandée, en français tant qu'elle n'en a pas d'autre.
 
 🔴 **Et les phrases du serveur se traduisent au serveur.** Ce produit refuse pour des motifs
 qui sont sa raison d'être — les prêteurs ne sont pas couverts, ce prêt n'a pas d'échéancier
