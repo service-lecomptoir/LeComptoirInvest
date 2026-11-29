@@ -9,7 +9,12 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_manager, current_user, investor_scope
+from app.api.deps import (
+    current_manager,
+    current_user,
+    investor_scope,
+    mine_or_404,
+)
 from app.core import display, eligibility, instruments, kyc
 from app.core import fund_time
 from app.database import SESSION
@@ -101,7 +106,9 @@ async def request_subscription(
             pick("Le montant doit être positif.", "The amount has to be positive."),
         )
 
-    investor = await db.get(Investor, scope)
+    investor = await mine_or_404(
+        db, Investor, scope, pick("Investisseur introuvable.", "Investor not found.")
+    )
     # 🔴 THE INVESTOR'S DAY, NOT THE SERVER'S, AND THIS IS THE ONE THAT MATTERS. This date
     # starts their reflection period: an investor in Réunion asking at 23:00 local time is
     # recorded on the previous day in UTC, and their four days start a day early. A
@@ -155,8 +162,14 @@ async def acknowledge_risk(
                 "Only the investor can acknowledge the warning addressed to them.",
             ),
         )
-    request = await db.get(SubscriptionRequest, request_id)
-    if request is None or request.investor_id != scope:
+    request = await mine_or_404(
+        db,
+        SubscriptionRequest,
+        request_id,
+        pick("Demande introuvable.", "Request not found."),
+    )
+    # Another investor's request of the same firm: the same 404 as another firm's.
+    if request.investor_id != scope:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
             pick("Demande introuvable.", "Request not found."),
@@ -171,7 +184,12 @@ async def acknowledge_risk(
         )
     if request.risk_acknowledged_on is None:
         # Theirs too: they are the one acknowledging.
-        investor = await db.get(Investor, scope)
+        investor = await mine_or_404(
+            db,
+            Investor,
+            scope,
+            pick("Investisseur introuvable.", "Investor not found."),
+        )
         request.risk_acknowledged_on = fund_time.today_for_investor(
             investor.country_code if investor else None
         )
@@ -199,8 +217,14 @@ async def withdraw(
                 "Only the investor can withdraw their own request.",
             ),
         )
-    request = await db.get(SubscriptionRequest, request_id)
-    if request is None or request.investor_id != scope:
+    request = await mine_or_404(
+        db,
+        SubscriptionRequest,
+        request_id,
+        pick("Demande introuvable.", "Request not found."),
+    )
+    # Another investor's request of the same firm: the same 404 as another firm's.
+    if request.investor_id != scope:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
             pick("Demande introuvable.", "Request not found."),
@@ -255,12 +279,12 @@ async def decide(
     Signing a commitment with somebody the fund has not vetted is the act identification
     rules exist to prevent; discovering it at the first transfer is a month too late.
     """
-    request = await db.get(SubscriptionRequest, request_id)
-    if request is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Demande introuvable.", "Request not found."),
-        )
+    request = await mine_or_404(
+        db,
+        SubscriptionRequest,
+        request_id,
+        pick("Demande introuvable.", "Request not found."),
+    )
     if request.status != REQUEST_PENDING:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
@@ -287,7 +311,12 @@ async def decide(
         await db.flush()
         return RequestOut(**{k: getattr(request, k) for k in RequestOut.model_fields})
 
-    investor = await db.get(Investor, request.investor_id)
+    investor = await mine_or_404(
+        db,
+        Investor,
+        request.investor_id,
+        pick("Investisseur introuvable.", "Investor not found."),
+    )
     signed_on = data.signed_on or fund_time.platform_today()
 
     refusal = kyc.refusal_reason(
@@ -382,12 +411,12 @@ async def convert(
     every statement sent said the investor held a loan, every past distribution ranked it as
     debt — and the row would claim it had always been equity.
     """
-    loan = await db.get(Subscription, subscription_id)
-    if loan is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Souscription introuvable.", "Subscription not found."),
-        )
+    loan = await mine_or_404(
+        db,
+        Subscription,
+        subscription_id,
+        pick("Souscription introuvable.", "Subscription not found."),
+    )
     if not loan.is_open:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
@@ -466,6 +495,11 @@ async def portfolio(
                 "Say which investor the position is for.",
             ),
         )
+    # ⚠️ ANOTHER FIRM'S INVESTOR IS A 404, not an empty position that reads as « has
+    # invested nothing ».
+    await mine_or_404(
+        db, Investor, target, pick("Investisseur introuvable.", "Investor not found.")
+    )
     positions = await portfolio_service.positions_of(db, target)
     return {
         "positions": [

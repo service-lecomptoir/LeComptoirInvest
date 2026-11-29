@@ -225,7 +225,7 @@
     "eligibilityRecorded": "Eligibility recorded.",
     "letterLanguage": "Letter language",
     "letterLanguageUnset": "Not specified",
-    "letterLanguageHint": "Capital call notices, reminders and the annual statement are written to them in this language. Not specified: your company's language, otherwise French. The language they choose in their own space comes first.",
+    "letterLanguageHint": "Capital call notices, reminders and the annual statement are written to them in this language. Not specified: the company language (My profile), otherwise French. The language they choose in their own space comes first.",
     "letterLanguageTitle": "Letter language of {{name}}",
     "letterLanguageRecorded": "Letter language recorded.",
     "categories": {
@@ -666,6 +666,15 @@
     "loading": "Loading the looks",
     "otherFamily": "Others"
   },
+  "companyLanguage": {
+    "title": "Company language",
+    "lead": "Capital call notices, reminders and the annual statement go out in this language to every investor whose record specifies no language.",
+    "field": "Letter language",
+    "unset": "Not chosen (today: {{language}})",
+    "hint": "Not chosen: the language of the company account at its last sign-in, otherwise French. The language on an investor's record, then the one they choose in their own space, come first.",
+    "saved": "Company language saved.",
+    "loading": "Loading the company language"
+  },
   "guide": {
     "title": "Guide",
     "intro": "What each screen of Le Comptoir Invest does, and how to use it.",
@@ -736,7 +745,7 @@
       },
       "profile": {
         "what": "Your account: the account name, the e-mail address, the role and the kind of account (club or fund, or management company).",
-        "how": "Change your password and choose the look of the e-mails sent to your investors. In the Security section, turn on two-factor authentication: after the password, the 6-digit code of your authenticator app is asked, and a backup code replaces it without your phone. The name and the address are changed in the administration console."
+        "how": "Change your password and choose the look of the e-mails sent to your investors, and the company language for those whose record specifies none. In the Security section, turn on two-factor authentication: after the password, the 6-digit code of your authenticator app is asked, and a backup code replaces it without your phone. The name and the address are changed in the administration console."
       },
       "myProfile": {
         "what": "Your account: the account name, the e-mail address and the role.",
@@ -972,7 +981,7 @@
         },
         "languages": {
           "q": "In which languages?",
-          "a": "The application is in French, English, Spanish and Brazilian Portuguese: the language button at the top of every screen opens the list and switches the language. Capital call notices and reminders are written in each investor's own language."
+          "a": "The application is in French, English, Spanish and Brazilian Portuguese: the language button at the top of every screen opens the list and switches the language. Capital call notices and reminders are written in each investor's own language, chosen in the register."
         }
       }
     }

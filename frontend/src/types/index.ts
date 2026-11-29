@@ -94,6 +94,14 @@ export interface EmailLook {
   catalogue_available: boolean
 }
 
+/** The company's « Langue des courriers » (`/account/letter-language`). */
+export interface LetterLanguage {
+  /** Null: not chosen. */
+  letter_locale: string | null
+  /** What a letter is written in while nothing is chosen. */
+  fallback: string
+}
+
 export interface Investor {
   id: string
   kind: string

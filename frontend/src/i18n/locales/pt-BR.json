@@ -225,7 +225,7 @@
     "eligibilityRecorded": "Elegibilidade registrada.",
     "letterLanguage": "Idioma das cartas",
     "letterLanguageUnset": "Não informado",
-    "letterLanguageHint": "Os avisos de chamada de capital, os lembretes e o extrato anual são redigidos para ele neste idioma. Não informado: o da sua empresa; senão, o francês. O idioma que ele escolher no espaço dele tem prioridade.",
+    "letterLanguageHint": "Os avisos de chamada de capital, os lembretes e o extrato anual são redigidos para ele neste idioma. Não informado: o idioma da empresa (Meu perfil); senão, o francês. O idioma que ele escolher no espaço dele tem prioridade.",
     "letterLanguageTitle": "Idioma das cartas de {{name}}",
     "letterLanguageRecorded": "Idioma das cartas registrado.",
     "categories": {
@@ -666,6 +666,15 @@
     "loading": "Carregando as aparências",
     "otherFamily": "Outras"
   },
+  "companyLanguage": {
+    "title": "Idioma da empresa",
+    "lead": "Os avisos de chamada de capital, os lembretes e o extrato anual são enviados neste idioma a cada investidor cuja ficha não informa nenhum idioma.",
+    "field": "Idioma das cartas",
+    "unset": "Não escolhido (hoje: {{language}})",
+    "hint": "Não escolhido: o idioma da conta da empresa no último acesso; senão, o francês. O idioma da ficha de um investidor, e depois o que ele escolher no espaço dele, têm prioridade.",
+    "saved": "Idioma da empresa salvo.",
+    "loading": "Carregando o idioma da empresa"
+  },
   "guide": {
     "title": "Guia",
     "intro": "O que cada tela do Le Comptoir Invest faz, e como usá-la.",
@@ -736,7 +745,7 @@
       },
       "profile": {
         "what": "Sua conta: o nome da conta, o e-mail, o papel e o tipo de conta (clube ou fundo, ou gestora).",
-        "how": "Altere sua senha e escolha a aparência dos e-mails enviados aos seus investidores. Na seção Segurança, ative a verificação em duas etapas: depois da senha, é pedido o código de 6 dígitos do seu aplicativo autenticador, e um código de backup o substitui sem o seu telefone. O nome e o endereço são alterados no console de administração."
+        "how": "Altere sua senha e escolha a aparência dos e-mails enviados aos seus investidores, e o idioma da empresa para aqueles cuja ficha não informa nenhum. Na seção Segurança, ative a verificação em duas etapas: depois da senha, é pedido o código de 6 dígitos do seu aplicativo autenticador, e um código de backup o substitui sem o seu telefone. O nome e o endereço são alterados no console de administração."
       },
       "myProfile": {
         "what": "Sua conta: o nome da conta, o e-mail e o papel.",
@@ -972,7 +981,7 @@
         },
         "languages": {
           "q": "Em quais idiomas?",
-          "a": "O aplicativo está em francês, inglês, espanhol e português do Brasil: o botão de idioma no alto de cada tela abre a lista e muda o idioma. Os avisos de chamada de capital e os lembretes são redigidos no idioma de cada investidor."
+          "a": "O aplicativo está em francês, inglês, espanhol e português do Brasil: o botão de idioma no alto de cada tela abre a lista e muda o idioma. Os avisos de chamada de capital e os lembretes são redigidos no idioma de cada investidor, escolhido no registro."
         }
       }
     }

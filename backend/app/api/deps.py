@@ -13,7 +13,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import audit
-from app.core.firm_scope import firm_of, set_current_firm
+from app.core.firm_scope import (
+    DERIVED_TABLES,
+    SCOPED_TABLES,
+    firm_of,
+    owns,
+    set_current_firm,
+)
 from app.core.security import opens_a_session, read_access_token
 from app.database import SESSION
 from app.models.investor import Investor
@@ -97,6 +103,42 @@ async def current_manager(user: User = Depends(current_user)) -> User:
             ),
         )
     return user
+
+
+async def mine_or_404(db: AsyncSession, model, ident, not_found: str):
+    """The row of `model` named `ident`, if it belongs to the caller's firm; 404 otherwise.
+
+    🔴 THE ONE WAY A ROUTE LOADS A FIRM'S ROW BY IDENTIFIER (guard:
+    `tests_unit/test_a_route_loads_a_firms_row_only_through_the_loader.py`). An identifier
+    comes from the request: a path, a query string, a body. Whoever sends it may have
+    guessed it, or read it at their former employer.
+
+    ⚠️ A QUERY, NEVER `Session.get()`. `get` answers from the identity map without asking
+    the database, so the per-firm filter injected into every query never sees it: a row of
+    another firm already read in the same session would be handed over. A SELECT always
+    reaches the database, with the filter, whatever the session holds. A root row (fund,
+    investor, project, bank movement) is then asked once more, out loud
+    (`firm_scope.owns`): if the filter were ever lifted, this line still answers.
+
+    ⚠️ 404 AND NEVER 403: « forbidden » would confirm the row exists on the installation,
+    which a competitor should not learn by changing one character of an address. And never
+    an empty 200 either, which reads as « nothing there » and lets the request carry on
+    with the rest of its body.
+
+    `not_found` is the sentence of the route (« Investisseur introuvable. »), already said
+    in the reader's language.
+    """
+    table = model.__tablename__
+    if table not in SCOPED_TABLES and table not in DERIVED_TABLES:
+        # A programming error, never a request's: an account or a session is not a row
+        # of a firm, and passing one here would answer 404 for a reason nobody can find.
+        raise TypeError(f"{model.__name__} does not belong to a firm")
+    row = (
+        await db.execute(select(model).where(model.id == ident))
+    ).scalar_one_or_none()
+    if row is None or (table in SCOPED_TABLES and not owns(row)):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, not_found)
+    return row
 
 
 async def investor_scope(

@@ -504,3 +504,316 @@ async def test_ones_money_is_never_attributed_to_another_firms_subscription(
         headers=a.auth,
     )
     assert response.status_code == 404, response.text
+
+
+# ── Every identifier a route accepts, named from the other firm ──────────────────────
+
+
+def _requests_naming_the_other_firm(a: Firm, b: Firm, mine, theirs) -> dict:
+    """Every route that accepts an identifier, each given ONE identifier of the other firm.
+
+    ⚠️ ONE FOREIGN ID PER REQUEST, the others the caller's own: a request naming only
+    foreign rows would be refused at the first lookup and would prove nothing about the
+    second. The body is otherwise valid, so a 404 can only come from the foreign id.
+    """
+    day = "2026-06-30"
+    return {
+        "kyc verdict": (
+            "POST",
+            f"/api/v1/investors/{b.investor.id}/kyc",
+            {"status": "accepted"},
+        ),
+        "eligibility": (
+            "POST",
+            f"/api/v1/investors/{b.investor.id}/eligibility",
+            {"category": "professional"},
+        ),
+        "letter language": (
+            "PUT",
+            f"/api/v1/investors/{b.investor.id}/language",
+            {"locale": "en"},
+        ),
+        "bank details": (
+            "GET",
+            f"/api/v1/investors/{b.investor.id}/bank-details",
+            None,
+        ),
+        "fund status": (
+            "POST",
+            f"/api/v1/funds/{b.fund.id}/status",
+            {"status": "investing"},
+        ),
+        "net asset value": (
+            "GET",
+            f"/api/v1/funds/net-asset-value?as_of={day}&currency=EUR"
+            f"&fund_id={b.fund.id}",
+            None,
+        ),
+        "waterfall": (
+            "POST",
+            "/api/v1/distributions/propose",
+            {
+                "currency": "EUR",
+                "fund_id": str(b.fund.id),
+                "amount": "100",
+                "as_of": day,
+            },
+        ),
+        "project status": (
+            "POST",
+            f"/api/v1/projects/{b.project.id}/status",
+            {"status": "active"},
+        ),
+        "deployment": (
+            "POST",
+            f"/api/v1/projects/{b.project.id}/deployments",
+            {"bank_movement_id": str(a.movement.id), "amount": "1"},
+        ),
+        "deployment's movement": (
+            "POST",
+            f"/api/v1/projects/{a.project.id}/deployments",
+            {"bank_movement_id": str(b.movement.id), "amount": "1"},
+        ),
+        "return": (
+            "POST",
+            f"/api/v1/projects/{b.project.id}/returns",
+            {
+                "bank_movement_id": str(a.movement.id),
+                "capital_amount": "1",
+                "income_amount": "0",
+            },
+        ),
+        "valuation": (
+            "POST",
+            f"/api/v1/projects/{b.project.id}/valuations",
+            {"valued_on": day, "amount": "1"},
+        ),
+        "valuations": ("GET", f"/api/v1/projects/{b.project.id}/valuations", None),
+        "distribution paid": (
+            "POST",
+            f"/api/v1/distributions/{theirs.distribution.id}/pay",
+            {"bank_movement_id": str(a.movement.id)},
+        ),
+        "distribution's movement": (
+            "POST",
+            f"/api/v1/distributions/{mine.distribution.id}/pay",
+            {"bank_movement_id": str(b.movement.id)},
+        ),
+        "movement attributed": (
+            "POST",
+            f"/api/v1/treasury/movements/{b.movement.id}/attribute",
+            {"subscription_id": str(mine.subscription.id), "amount": "1"},
+        ),
+        "subscription attributed": (
+            "POST",
+            f"/api/v1/treasury/movements/{a.movement.id}/attribute",
+            {"subscription_id": str(theirs.subscription.id), "amount": "1"},
+        ),
+        "call attributed": (
+            "POST",
+            f"/api/v1/treasury/movements/{a.movement.id}/attribute",
+            {
+                "subscription_id": str(mine.subscription.id),
+                "capital_call_id": str(theirs.call.id),
+                "amount": "1",
+            },
+        ),
+        "call opened": (
+            "POST",
+            "/api/v1/treasury/calls",
+            {
+                "subscription_id": str(theirs.subscription.id),
+                "amount": "1",
+                "called_on": day,
+                "due_on": day,
+            },
+        ),
+        "call letter read": (
+            "GET",
+            f"/api/v1/treasury/calls/{theirs.call.id}/notice?as_of={day}",
+            None,
+        ),
+        "call letter sent": (
+            "POST",
+            f"/api/v1/treasury/calls/{theirs.call.id}/notice?as_of={day}",
+            None,
+        ),
+        "request decided": (
+            "POST",
+            f"/api/v1/subscription-requests/{theirs.request.id}/decide",
+            {"accept": False, "reason": "Dossier incomplet"},
+        ),
+        "subscription converted": (
+            "POST",
+            f"/api/v1/subscriptions/{theirs.subscription.id}/convert",
+            {"converted_on": day, "principal_converted": "1"},
+        ),
+        "portfolio": ("GET", f"/api/v1/portfolio?investor_id={b.investor.id}", None),
+        "performance of an investor": (
+            "GET",
+            f"/api/v1/performance?as_of={day}&investor_id={b.investor.id}",
+            None,
+        ),
+        "performance of a fund": (
+            "GET",
+            f"/api/v1/performance?as_of={day}&fund_id={b.fund.id}",
+            None,
+        ),
+        "capital account": (
+            "GET",
+            f"/api/v1/capital-account?since=2026-01-01&until={day}"
+            f"&investor_id={b.investor.id}",
+            None,
+        ),
+        "statement": (
+            "GET",
+            f"/api/v1/statements/2026?investor_id={b.investor.id}",
+            None,
+        ),
+        "statement as a document": (
+            "GET",
+            f"/api/v1/statements/2026/pdf?investor_id={b.investor.id}",
+            None,
+        ),
+    }
+
+
+#: The names above, written out so a parametrised failure says which door opened.
+ROUTES_TAKING_AN_ID = [
+    "kyc verdict",
+    "eligibility",
+    "letter language",
+    "bank details",
+    "fund status",
+    "net asset value",
+    "waterfall",
+    "project status",
+    "deployment",
+    "deployment's movement",
+    "return",
+    "valuation",
+    "valuations",
+    "distribution paid",
+    "distribution's movement",
+    "movement attributed",
+    "subscription attributed",
+    "call attributed",
+    "call opened",
+    "call letter read",
+    "call letter sent",
+    "request decided",
+    "subscription converted",
+    "portfolio",
+    "performance of an investor",
+    "performance of a fund",
+    "capital account",
+    "statement",
+    "statement as a document",
+]
+
+
+async def _send(client, auth: dict, spec):
+    method, path, body = spec
+    if body is None:
+        return await client.request(method, path, headers=auth)
+    return await client.request(method, path, json=body, headers=auth)
+
+
+@pytest.mark.parametrize("route", ROUTES_TAKING_AN_ID)
+async def test_an_identifier_of_another_firm_opens_nothing(
+    client, two_firms_and_their_children, route
+):
+    """🔴 EVERY ROUTE THAT ACCEPTS AN IDENTIFIER, NOT THE FEW SOMEBODY THOUGHT OF.
+
+    A foreign id answers 404: never 403, which would confirm the row exists somewhere, and
+    never an empty 200, which disguises « not yours » as « nothing there » and lets the
+    request carry on with the rest of its body.
+    """
+    (a, b), (mine, theirs) = two_firms_and_their_children
+    spec = _requests_naming_the_other_firm(a, b, mine, theirs)[route]
+    response = await _send(client, a.auth, spec)
+    assert response.status_code == 404, (route, response.status_code, response.text)
+
+
+async def _warm(db, b: Firm, theirs) -> list:
+    """Load the other firm's rows into the session, as an earlier read would have.
+
+    ⚠️ THE ROWS ARE RETURNED AND HELD BY THE TEST: the identity map keeps its objects by
+    weak reference, and a row nobody holds has left it before the request runs.
+    """
+    from sqlalchemy import select
+
+    from app.core import firm_scope
+    from app.models.subscription import SubscriptionRequest
+    from app.models.treasury import CapitalCall, Distribution
+
+    held = []
+    with firm_scope.all_firms():
+        for model, ident in (
+            (Investor, b.investor.id),
+            (Fund, b.fund.id),
+            (Project, b.project.id),
+            (BankMovement, b.movement.id),
+            (Subscription, theirs.subscription.id),
+            (CapitalCall, theirs.call.id),
+            (Distribution, theirs.distribution.id),
+            (SubscriptionRequest, theirs.request.id),
+        ):
+            found = (
+                await db.execute(select(model).where(model.id == ident))
+            ).scalar_one_or_none()
+            assert found is not None, model
+            held.append(found)
+    return held
+
+
+#: ⚠️ LESS THE ONE THAT SENDS: on the code before the loader, a warm session reached the
+#: mailer with the neighbour's call. A test must never be the thing that sends a letter.
+WARM_ROUTES = [r for r in ROUTES_TAKING_AN_ID if r != "call letter sent"]
+
+
+@pytest.mark.parametrize("route", WARM_ROUTES)
+async def test_a_row_already_in_the_session_is_still_not_handed_over(
+    client, db, two_firms_and_their_children, route
+):
+    """⚠️ THE SAME QUESTION, WITH THE OTHER FIRM'S ROWS ALREADY IN THE SESSION.
+
+    `Session.get()` answers from the identity map without a query, so the injected filter
+    never sees it. A request's session starts empty, which is why the routes held so far;
+    the day one of them reads a neighbour's row before naming it (a join, a relationship, a
+    service called first), every `db.get` behind it hands that row over. The loader asks
+    the database every time, so its answer does not depend on what was read before.
+    """
+    (a, b), (mine, theirs) = two_firms_and_their_children
+    held = await _warm(db, b, theirs)
+    spec = _requests_naming_the_other_firm(a, b, mine, theirs)[route]
+    response = await _send(client, a.auth, spec)
+    assert response.status_code == 404, (route, response.status_code, response.text)
+    assert held
+
+
+async def test_another_firms_kyc_verdict_is_never_written(
+    client, db, two_firms_and_their_children
+):
+    """🔴 THE VERDICT DECIDES WHO MAY SEND MONEY. A manager accepting or refusing the
+    neighbour's investor would open or close the neighbour's books, with the session warm
+    as with it cold."""
+    from sqlalchemy import select
+
+    from app.core import firm_scope
+
+    (a, b), (_, theirs) = two_firms_and_their_children
+    held = await _warm(db, b, theirs)
+    response = await client.post(
+        f"/api/v1/investors/{b.investor.id}/kyc",
+        json={"status": "refused", "reason": "Essai"},
+        headers=a.auth,
+    )
+    assert response.status_code == 404, response.text
+    assert held
+    db.expunge_all()
+    with firm_scope.all_firms():
+        after = (
+            await db.execute(select(Investor).where(Investor.id == b.investor.id))
+        ).scalar_one()
+    assert after.kyc_status == kyc.ACCEPTED

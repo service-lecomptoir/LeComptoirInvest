@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_manager, current_user
+from app.api.deps import current_manager, current_user, mine_or_404
 from app.database import SESSION
 from app.models.project import PROJECT_STATUSES, STUDY, Project, ProjectValuation
 from app.models.treasury import BankMovement
@@ -125,17 +125,15 @@ async def deploy(
     db: AsyncSession = SESSION,
 ):
     """Money leaves for a project, against the outgoing transfer that carried it."""
-    project = await db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, pick("Projet introuvable.", "Project not found.")
-        )
-    movement = await db.get(BankMovement, data.bank_movement_id)
-    if movement is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Mouvement introuvable.", "Movement not found."),
-        )
+    project = await mine_or_404(
+        db, Project, project_id, pick("Projet introuvable.", "Project not found.")
+    )
+    movement = await mine_or_404(
+        db,
+        BankMovement,
+        data.bank_movement_id,
+        pick("Mouvement introuvable.", "Movement not found."),
+    )
     try:
         deployment = await project_service.deploy(
             db,
@@ -167,17 +165,15 @@ async def record_return(
     db: AsyncSession = SESSION,
 ):
     """Money comes back, split between the fund's own capital and what was earned."""
-    project = await db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, pick("Projet introuvable.", "Project not found.")
-        )
-    movement = await db.get(BankMovement, data.bank_movement_id)
-    if movement is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Mouvement introuvable.", "Movement not found."),
-        )
+    project = await mine_or_404(
+        db, Project, project_id, pick("Projet introuvable.", "Project not found.")
+    )
+    movement = await mine_or_404(
+        db,
+        BankMovement,
+        data.bank_movement_id,
+        pick("Mouvement introuvable.", "Movement not found."),
+    )
     try:
         returned = await project_service.record_return(
             db,
@@ -210,11 +206,9 @@ async def set_status(
     for that reason. Closing a project that lost money would report a wind-down where there
     was a loss, and the investor is owed the difference in plain words.
     """
-    project = await db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, pick("Projet introuvable.", "Project not found.")
-        )
+    project = await mine_or_404(
+        db, Project, project_id, pick("Projet introuvable.", "Project not found.")
+    )
     if data.status not in PROJECT_STATUSES:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -291,11 +285,9 @@ async def record_valuation(
     judgement on the same date; the earlier row stays, because « what did you think in March
     and what changed » is the question an investor asks when a figure moves.
     """
-    project = await db.get(Project, project_id)
-    if project is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, pick("Projet introuvable.", "Project not found.")
-        )
+    project = await mine_or_404(
+        db, Project, project_id, pick("Projet introuvable.", "Project not found.")
+    )
     if data.amount < 0:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -323,7 +315,14 @@ async def list_valuations(
     _: User = Depends(current_manager),
     db: AsyncSession = SESSION,
 ):
-    """Every judgement made on this project, most recent first. The history IS the record."""
+    """Every judgement made on this project, most recent first. The history IS the record.
+
+    ⚠️ ANOTHER FIRM'S PROJECT IS A 404, not an empty history: « no valuation yet » would be
+    a statement about a project the caller has no business reading about.
+    """
+    await mine_or_404(
+        db, Project, project_id, pick("Projet introuvable.", "Project not found.")
+    )
     rows = (
         (
             await db.execute(

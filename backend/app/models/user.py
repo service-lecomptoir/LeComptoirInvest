@@ -130,6 +130,15 @@ class User(Base, TimestampMixin):
     #: it follows that default when the console changes it. Copying the default here would
     #: freeze it at the day of the copy.
     email_theme: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    #: 🔴 THE LANGUAGE OF THE LETTERS THIS COMPANY SENDS to an investor who said nothing
+    #: (« Langue des courriers » of the company, `PUT /account/letter-language`). Read on
+    #: the MANAGEMENT COMPANY's row, like the look above, by `services.recipient_language`
+    #: alone.
+    #:
+    #: ⚠️ NULL IS « NOT CHOSEN », and keeps the fallback in force before it: the company
+    #: account's own language once it has signed in, then French. That fallback changes at
+    #: each sign-in of the company account; this column only when somebody sets it.
+    letter_locale: Mapped[str | None] = mapped_column(String(5), nullable=True)
 
     #: NOT A COLUMN: set for the length of one request by `licence_state.gate`, when this
     #: account is the subscriber of a blocked firm: why it reaches « Mon abonnement » alone

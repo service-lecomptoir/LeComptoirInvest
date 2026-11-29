@@ -1,4 +1,5 @@
-"""The settings of the account that sends the letters: today, the look of its e-mails.
+"""The settings of the account that sends the letters: the look of its e-mails, and the
+language it writes to an investor who said nothing (« Langue des courriers » of the company).
 
 🔴 THE CHOICE IS THE MANAGEMENT COMPANY'S, stored on the row `firm_of(user)` points at. A
 letter to an investor goes out on the company's behalf, whoever clicked, so two managers of
@@ -21,7 +22,7 @@ from app.core.firm_scope import firm_of
 from app.core.i18n import pick
 from app.database import SESSION
 from app.models.user import User
-from app.services import email_themes
+from app.services import email_themes, recipient_language
 
 router = APIRouter(prefix="/account", tags=["account"])
 
@@ -63,18 +64,29 @@ class EmailLookIn(BaseModel):
     email_theme: str | None = Field(default=None, max_length=40)
 
 
-async def _firm_account(db: AsyncSession, user: User) -> User:
+def _cannot_save_the_look() -> str:
+    return pick(
+        "Le compte de votre société de gestion est introuvable : l'apparence "
+        "de ses e-mails ne peut pas être enregistrée.",
+        "Your management company's account cannot be found: the look of its "
+        "e-mails cannot be saved.",
+    )
+
+
+def _cannot_save_the_language() -> str:
+    return pick(
+        "Le compte de votre société de gestion est introuvable : la langue de "
+        "ses courriers ne peut pas être enregistrée.",
+        "Your management company's account cannot be found: the language of its "
+        "letters cannot be saved.",
+    )
+
+
+async def _firm_account(db: AsyncSession, user: User, refusal) -> User:
+    """The row that IS the management company, whoever of its managers asks."""
     firm = await db.get(User, firm_of(user))
     if firm is None:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            pick(
-                "Le compte de votre société de gestion est introuvable : l'apparence "
-                "de ses e-mails ne peut pas être enregistrée.",
-                "Your management company's account cannot be found: the look of its "
-                "e-mails cannot be saved.",
-            ),
-        )
+        raise HTTPException(status.HTTP_409_CONFLICT, refusal())
     return firm
 
 
@@ -93,7 +105,7 @@ async def _out(firm: User) -> EmailLookOut:
 async def read_email_look(
     user: User = Depends(current_manager), db: AsyncSession = SESSION
 ):
-    return await _out(await _firm_account(db, user))
+    return await _out(await _firm_account(db, user, _cannot_save_the_look))
 
 
 @router.put("/email-theme", response_model=EmailLookOut)
@@ -108,7 +120,7 @@ async def choose_email_look(
     is the request's fault, the second the console's, and the manager does something
     different about each. Going back to the product's own look (None) needs no check.
     """
-    firm = await _firm_account(db, user)
+    firm = await _firm_account(db, user, _cannot_save_the_look)
     key = (data.email_theme or "").strip() or None
     if key is not None:
         try:
@@ -120,3 +132,58 @@ async def choose_email_look(
     firm.email_theme = key
     await db.commit()
     return await _out(firm)
+
+
+class LetterLanguageOut(BaseModel):
+    """The company's « Langue des courriers », and what « not chosen » means today."""
+
+    #: One of the product's languages, or None for « not chosen ».
+    letter_locale: str | None
+    #: The language a letter to an investor who said nothing is written in while the
+    #: company chose none: its account's language once it has signed in, else French.
+    #: Carried so the screen says what « not chosen » does, rather than a blind choice.
+    fallback: str
+
+
+class LetterLanguageIn(BaseModel):
+    #: One of the product's languages, or None to go back to « not chosen ».
+    letter_locale: str | None = Field(default=None, max_length=5)
+
+
+async def _language_out(db: AsyncSession, firm: User) -> LetterLanguageOut:
+    chosen, fallback = await recipient_language.of_firm(db, firm.id)
+    return LetterLanguageOut(letter_locale=chosen, fallback=fallback)
+
+
+@router.get("/letter-language", response_model=LetterLanguageOut)
+async def read_letter_language(
+    user: User = Depends(current_manager), db: AsyncSession = SESSION
+):
+    firm = await _firm_account(db, user, _cannot_save_the_language)
+    return await _language_out(db, firm)
+
+
+@router.put("/letter-language", response_model=LetterLanguageOut)
+async def choose_letter_language(
+    data: LetterLanguageIn,
+    user: User = Depends(current_manager),
+    db: AsyncSession = SESSION,
+):
+    """Store the language the company writes to an investor who said nothing.
+
+    🔴 ON THE COMPANY'S ROW, whoever of its managers sets it: two managers of one company
+    cannot write to its investors in two languages. Below the investor's own account and the
+    « Langue des courriers » of the investor's record, above French
+    (`recipient_language.of_investor`, the one function every letter reads).
+
+    ⚠️ ONLY THE PRODUCT'S FOUR LANGUAGES (422 otherwise, the same check as the investor's
+    record), and empty goes back to « not chosen » (NULL), never to « fr ». The change
+    enters the audit journal with the company's row (`users` is audited).
+    """
+    firm = await _firm_account(db, user, _cannot_save_the_language)
+    try:
+        firm.letter_locale = recipient_language.stored(data.letter_locale)
+    except recipient_language.UnknownLanguage as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    await db.commit()
+    return await _language_out(db, firm)

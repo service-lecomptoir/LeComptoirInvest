@@ -225,7 +225,7 @@
     "eligibilityRecorded": "Elegibilidad registrada.",
     "letterLanguage": "Idioma de las cartas",
     "letterLanguageUnset": "Sin especificar",
-    "letterLanguageHint": "Los avisos de llamado de capital, los recordatorios y el estado de cuenta anual se le redactan en este idioma. Sin especificar: el de su sociedad; si no, el francés. El idioma que elija en su espacio tiene prioridad.",
+    "letterLanguageHint": "Los avisos de llamado de capital, los recordatorios y el estado de cuenta anual se le redactan en este idioma. Sin especificar: el idioma de la sociedad (Mi perfil); si no, el francés. El idioma que elija en su espacio tiene prioridad.",
     "letterLanguageTitle": "Idioma de las cartas de {{name}}",
     "letterLanguageRecorded": "Idioma de las cartas registrado.",
     "categories": {
@@ -666,6 +666,15 @@
     "loading": "Cargando las apariencias",
     "otherFamily": "Otras"
   },
+  "companyLanguage": {
+    "title": "Idioma de la sociedad",
+    "lead": "Los avisos de llamado de capital, los recordatorios y el estado de cuenta anual se envían en este idioma a cada inversionista cuya ficha no especifica ningún idioma.",
+    "field": "Idioma de las cartas",
+    "unset": "Sin elegir (hoy: {{language}})",
+    "hint": "Sin elegir: el idioma de la cuenta de la sociedad en su último inicio de sesión; si no, el francés. El idioma de la ficha de un inversionista, y luego el que elija en su espacio, tienen prioridad.",
+    "saved": "Idioma de la sociedad guardado.",
+    "loading": "Cargando el idioma de la sociedad"
+  },
   "guide": {
     "title": "Guía",
     "intro": "Lo que hace cada pantalla de Le Comptoir Invest, y cómo usarla.",
@@ -736,7 +745,7 @@
       },
       "profile": {
         "what": "Su cuenta: el nombre de la cuenta, el correo electrónico, el rol y el tipo de cuenta (club o fondo, o sociedad gestora).",
-        "how": "Cambie su contraseña y elija la apariencia de los correos electrónicos enviados a sus inversionistas. En la sección Seguridad, active la verificación en dos pasos: después de la contraseña, se le pide el código de 6 dígitos de su aplicación de autenticación, y un código de respaldo lo reemplaza sin su teléfono. El nombre y la dirección se modifican en la consola de administración."
+        "how": "Cambie su contraseña y elija la apariencia de los correos electrónicos enviados a sus inversionistas, y el idioma de la sociedad para aquellos cuya ficha no especifica ninguno. En la sección Seguridad, active la verificación en dos pasos: después de la contraseña, se le pide el código de 6 dígitos de su aplicación de autenticación, y un código de respaldo lo reemplaza sin su teléfono. El nombre y la dirección se modifican en la consola de administración."
       },
       "myProfile": {
         "what": "Su cuenta: el nombre de la cuenta, el correo electrónico y el rol.",
@@ -972,7 +981,7 @@
         },
         "languages": {
           "q": "¿En qué idiomas?",
-          "a": "La aplicación está en francés, inglés, español y portugués de Brasil: el botón de idioma en la parte superior de cada pantalla abre la lista y cambia el idioma. Los avisos de llamado de capital y los recordatorios se redactan en el idioma de cada inversionista."
+          "a": "La aplicación está en francés, inglés, español y portugués de Brasil: el botón de idioma en la parte superior de cada pantalla abre la lista y cambia el idioma. Los avisos de llamado de capital y los recordatorios se redactan en el idioma de cada inversionista, elegido en el registro."
         }
       }
     }

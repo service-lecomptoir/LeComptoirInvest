@@ -21,9 +21,12 @@ The order is a decision, not a convenience:
 2. **`Investor.locale`**, the « Langue des courriers » the fund recorded on the file. Most
    investors have no portal account, so for most of them this IS the answer. NULL means
    « they never said », never « French ».
-3. **The management company's language**: its own account (`users.id` = the firm), once it
-   has signed in. A firm working in English writes English to every investor it has not
-   tagged one by one, rather than French by default.
+3. **The management company's language**: the « Langue des courriers » it chose for itself
+   (`users.letter_locale` on its own row, `PUT /account/letter-language`, 29 Nov 2026), and
+   while it chose none, its own account's language once it has signed in. A firm working in
+   English writes English to every investor it has not tagged one by one, rather than French
+   by default. ⚠️ The account's language moves at each sign-in of whoever holds the company
+   account; the chosen one moves only when somebody changes it, which is why it comes first.
 4. **French**, the language the letters were written in.
 
 ⚠️ `country_code` IS DELIBERATELY NOT IN THAT LIST. Belgium is French and Dutch,
@@ -39,8 +42,37 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import i18n
+from app.core.i18n import pick
 from app.models.investor import Investor
 from app.models.user import User
+
+
+class UnknownLanguage(ValueError):
+    """A « Langue des courriers » the letters are not written in."""
+
+
+def stored(code: str | None) -> str | None:
+    """A « Langue des courriers » as stored: one of the product's languages, or None.
+
+    🔴 ONE CHECK FOR THE INVESTOR'S RECORD AND FOR THE COMPANY'S SETTING. A record saying
+    Dutch while the letter leaves in French would be the record lying: refused, in the
+    reader's language (`UnknownLanguage`, a 422 at the routes).
+    ⚠️ EMPTY IS « NOT SAID » (None), never « fr »: a French written in by default would
+    outrank the next step of the chain.
+    """
+    raw = (code or "").strip()
+    if not raw:
+        return None
+    if raw not in i18n.SUPPORTED:
+        raise UnknownLanguage(
+            pick(
+                f"Langue des courriers inconnue : {raw!r}. Attendu : "
+                f"{', '.join(i18n.SUPPORTED)}.",
+                f"Unknown letter language: {raw!r}. Expected: "
+                f"{', '.join(i18n.SUPPORTED)}.",
+            )
+        )
+    return raw
 
 
 async def _chosen_by_account(db: AsyncSession, user_id) -> str | None:
@@ -57,14 +89,42 @@ async def _chosen_by_account(db: AsyncSession, user_id) -> str | None:
     return i18n.resolve(chosen)
 
 
+async def _of_firm(db: AsyncSession, firm_id) -> tuple[str | None, str | None]:
+    """(the language the company chose for its letters, its account's language once
+    signed in), each None when there is none."""
+    if firm_id is None:
+        return None, None
+    row = (
+        await db.execute(
+            select(User.letter_locale, User.locale, User.last_login_at).where(
+                User.id == firm_id
+            )
+        )
+    ).one_or_none()
+    if row is None:
+        return None, None
+    chosen, account, signed_in = row
+    return i18n.resolve(chosen), (i18n.resolve(account) if signed_in else None)
+
+
+async def of_firm(db: AsyncSession, firm_id) -> tuple[str | None, str]:
+    """What the company's setting holds, and what a letter falls back to WITHOUT it.
+
+    For the screen that sets it: « not chosen » must say what it means today (its account's
+    language once signed in, else French), or the choice is made blind.
+    """
+    chosen, account = await _of_firm(db, firm_id)
+    return chosen, account or i18n.DEFAULT
+
+
 async def of_investor(db: AsyncSession, investor: Investor) -> str:
     """The language this investor's letters and documents are written in."""
-    return (
-        await _chosen_by_account(db, investor.user_id)
-        or i18n.resolve(investor.locale)
-        or await _chosen_by_account(db, investor.firm_id)
-        or i18n.DEFAULT
-    )
+    if found := await _chosen_by_account(db, investor.user_id):
+        return found
+    if found := i18n.resolve(investor.locale):
+        return found
+    chosen, account = await _of_firm(db, investor.firm_id)
+    return chosen or account or i18n.DEFAULT
 
 
-__all__ = ["of_investor"]
+__all__ = ["UnknownLanguage", "of_firm", "of_investor", "stored"]

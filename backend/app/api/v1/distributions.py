@@ -15,8 +15,9 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_manager, investor_scope
+from app.api.deps import current_manager, investor_scope, mine_or_404
 from app.database import SESSION
+from app.models.fund import Fund
 from app.models.subscription import Subscription
 from app.models.treasury import BankMovement, Distribution
 from app.models.user import User
@@ -111,6 +112,12 @@ async def propose(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             pick("Le montant doit être positif.", "The amount has to be positive."),
         )
+    if data.fund_id is not None:
+        # The caller's vehicle or 404: another firm's would split nothing, and say so as
+        # if the fund had nothing to distribute.
+        await mine_or_404(
+            db, Fund, data.fund_id, pick("Fonds introuvable.", "Fund not found.")
+        )
     waterfall = await distribution_service.propose(
         db,
         currency=data.currency.upper(),
@@ -143,6 +150,12 @@ async def decide(
     to enforce is exactly the one that would be bypassed. The screen shows a proposal; the
     server decides what is written.
     """
+    if data.fund_id is not None:
+        # The caller's vehicle or 404: another firm's would split nothing, and say so as
+        # if the fund had nothing to distribute.
+        await mine_or_404(
+            db, Fund, data.fund_id, pick("Fonds introuvable.", "Fund not found.")
+        )
     waterfall = await distribution_service.propose(
         db,
         currency=data.currency.upper(),
@@ -212,18 +225,18 @@ async def pay(
     db: AsyncSession = SESSION,
 ):
     """The transfer left. Attach it, and only then is the investor paid."""
-    distribution = await db.get(Distribution, distribution_id)
-    if distribution is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Distribution introuvable.", "Distribution not found."),
-        )
-    movement = await db.get(BankMovement, data.bank_movement_id)
-    if movement is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Mouvement introuvable.", "Movement not found."),
-        )
+    distribution = await mine_or_404(
+        db,
+        Distribution,
+        distribution_id,
+        pick("Distribution introuvable.", "Distribution not found."),
+    )
+    movement = await mine_or_404(
+        db,
+        BankMovement,
+        data.bank_movement_id,
+        pick("Mouvement introuvable.", "Movement not found."),
+    )
     try:
         await distribution_service.pay(
             db, distribution=distribution, movement=movement, paid_on=data.paid_on

@@ -9,13 +9,13 @@ from pydantic import BaseModel, EmailStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_manager, current_user, investor_scope
-from app.core import eligibility, firm_scope, i18n, kyc, landlord_kind_values
+from app.api.deps import current_manager, current_user, investor_scope, mine_or_404
+from app.core import eligibility, kyc, landlord_kind_values
 from app.core import fund_time
 from app.database import SESSION
 from app.models.investor import Investor
 from app.models.user import User
-from app.services import license_service
+from app.services import license_service, recipient_language
 from app.core.i18n import pick
 
 router = APIRouter(prefix="/investors", tags=["investors"])
@@ -165,27 +165,11 @@ async def quota(
 
 
 def _letter_language(code: str | None) -> str | None:
-    """The « Langue des courriers » as stored: one of the product's languages, or None.
-
-    🔴 ONLY A LANGUAGE THE LETTERS ARE WRITTEN IN. A record saying Dutch while the letter
-    leaves in French would be the record lying: refused here, said in the reader's language.
-    ⚠️ EMPTY IS « THEY NEVER SAID » (None), never « fr »: the letters then follow the
-    management company, and a French written in by default would outrank it.
-    """
-    raw = (code or "").strip()
-    if not raw:
-        return None
-    if raw not in i18n.SUPPORTED:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
-            pick(
-                f"Langue des courriers inconnue : {raw!r}. Attendu : "
-                f"{', '.join(i18n.SUPPORTED)}.",
-                f"Unknown letter language: {raw!r}. Expected: "
-                f"{', '.join(i18n.SUPPORTED)}.",
-            ),
-        )
-    return raw
+    """The « Langue des courriers » as stored (`recipient_language.stored`), or 422."""
+    try:
+        return recipient_language.stored(code)
+    except recipient_language.UnknownLanguage as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
 
 
 @router.post("", response_model=InvestorOut, status_code=status.HTTP_201_CREATED)
@@ -256,12 +240,12 @@ async def record_verdict(
     counted, adds nothing to the quantity and reaches no console — a compliance decision
     must not fail because a subscription service is down.
     """
-    investor = await db.get(Investor, investor_id)
-    if investor is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Investisseur introuvable.", "Investor not found."),
-        )
+    investor = await mine_or_404(
+        db,
+        Investor,
+        investor_id,
+        pick("Investisseur introuvable.", "Investor not found."),
+    )
     if data.risk_level not in kyc.RISK_LEVELS:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -327,12 +311,12 @@ async def set_eligibility(
     ⚠️ A CAPACITY SET BACK TO NULL RESTORES THE REFUSAL, and that is correct: forgetting what
     somebody declared must return the fund to « we do not know », never to « no limit ».
     """
-    investor = await db.get(Investor, investor_id)
-    if investor is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Investisseur introuvable.", "Investor not found."),
-        )
+    investor = await mine_or_404(
+        db,
+        Investor,
+        investor_id,
+        pick("Investisseur introuvable.", "Investor not found."),
+    )
     if data.category not in eligibility.CATEGORIES:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -375,15 +359,15 @@ async def set_letter_language(
     `recipient_language.of_investor`; the audit journal records the change (the table is
     audited, the column is no noise).
 
-    ⚠️ 404 AND NOT 403 for another firm's investor: `Session.get()` may answer from the
-    identity map, past the per-firm filter, so the ownership is asked out loud.
+    ⚠️ 404 AND NOT 403 for another firm's investor, through `mine_or_404` like every
+    route that names a row.
     """
-    investor = await db.get(Investor, investor_id)
-    if investor is None or not firm_scope.owns(investor):
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Investisseur introuvable.", "Investor not found."),
-        )
+    investor = await mine_or_404(
+        db,
+        Investor,
+        investor_id,
+        pick("Investisseur introuvable.", "Investor not found."),
+    )
     investor.locale = _letter_language(data.locale)
     await db.flush()
     return _out(investor)
@@ -401,12 +385,12 @@ async def bank_details(
     account: a listing is fetched on every page, and a leak of it should not be a leak of
     the payment file.
     """
-    investor = await db.get(Investor, investor_id)
-    if investor is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Investisseur introuvable.", "Investor not found."),
-        )
+    investor = await mine_or_404(
+        db,
+        Investor,
+        investor_id,
+        pick("Investisseur introuvable.", "Investor not found."),
+    )
     return BankDetailsOut(
         iban=investor.iban, bic=investor.bic, virtual_iban=investor.virtual_iban
     )
@@ -427,5 +411,7 @@ async def me(
                 "This account manages the fund: it is attached to no investor.",
             ),
         )
-    investor = await db.get(Investor, scope)
+    investor = await mine_or_404(
+        db, Investor, scope, pick("Investisseur introuvable.", "Investor not found.")
+    )
     return _out(investor)

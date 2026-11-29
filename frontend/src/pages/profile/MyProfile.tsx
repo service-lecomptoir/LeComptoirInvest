@@ -7,6 +7,7 @@ import { roleKey } from '@/lib/roleLabel'
 import { useAuthStore } from '@/store/authStore'
 
 import { EmailThemeSection } from './EmailThemeSection'
+import { LetterLanguageSection } from './LetterLanguageSection'
 import { PasswordSection } from './PasswordSection'
 import { SecuritySection } from './SecuritySection'
 
@@ -29,7 +30,8 @@ import { SecuritySection } from './SecuritySection'
  *
  * ⚠️ THE LOOK OF THE E-MAILS IS SHOWN ONLY TO THOSE WHO RUN THE FUND. It is the management
  * company's setting, the letters to investors go out in it, and an investor's login sends
- * nothing: offering it the choice would offer a setting the server refuses.
+ * nothing: offering it the choice would offer a setting the server refuses. The same goes
+ * for the company's letter language beside it (29 Nov 2026).
  *
  * 🔴 THE TERMS OF USE ACCEPTED ARE SHOWN TO EVERY ACCOUNT THAT ACCEPTS THEM (the manager,
  * 2 Oct 2026), read-only. The platform's operator is not one: it publishes them.
@@ -102,6 +104,8 @@ export default function MyProfile() {
         {role !== 'admin' && <TermsOfUseSection />}
 
         {seesWholeFund && <EmailThemeSection />}
+
+        {seesWholeFund && <LetterLanguageSection />}
 
         {!mustChangePassword && <PasswordSection />}
 

@@ -4,7 +4,7 @@ import type {
   Statement, SubscriptionRequest, Waterfall,
   BillingSubscription, PaymentMethods, BillingInvoice, BillingStatus,
   PerformanceBlock, CapitalAccountLine, ProjectValuation, LateCall, InvestorCategory,
-  CamtImport, Fund, FundNetAssetValue, CallNotice, InvestorQuota, EmailLook,
+  CamtImport, Fund, FundNetAssetValue, CallNotice, InvestorQuota, EmailLook, LetterLanguage,
   LoginAnswer, TwoFactorProof, TwoFactorSetup, TwoFactorStatus,
 } from '@/types'
 
@@ -66,6 +66,10 @@ export const accountApi = {
   // `null` goes back to the product's own look. The refusal is shown in place.
   setEmailTheme: (key: string | null) =>
     apiClient.put<EmailLook>('/account/email-theme', { email_theme: key }, { skipErrorToast: true }),
+  // The company's « Langue des courriers », on the company's row too. `null` = not chosen.
+  letterLanguage: () => apiClient.get<LetterLanguage>('/account/letter-language'),
+  setLetterLanguage: (code: string | null) =>
+    apiClient.put<LetterLanguage>('/account/letter-language', { letter_locale: code }, { skipErrorToast: true }),
 }
 
 export const investorsApi = {

@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_manager, current_user
+from app.api.deps import current_manager, current_user, mine_or_404
 from app.core.instruments import EquityTerms
 from app.database import SESSION
 from app.models.fund import FUND_STATUSES, RAISING, Fund
@@ -131,11 +131,9 @@ async def set_status(
     projects. It is recorded with a date because « since when » is the first question asked
     of a wind-down.
     """
-    fund = await db.get(Fund, fund_id)
-    if fund is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, pick("Fonds introuvable.", "Fund not found.")
-        )
+    fund = await mine_or_404(
+        db, Fund, fund_id, pick("Fonds introuvable.", "Fund not found.")
+    )
     if data.status not in FUND_STATUSES:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -189,7 +187,14 @@ async def fund_net_asset_value(
     the waterfall and the performance use. It is not « every fund added together »: cash
     cannot be split between vehicles that share an account, which is exactly what
     `cash_is_separable` warns about on the list above.
+
+    ⚠️ A NAMED FUND IS THE CALLER'S OR 404. Another firm's fund used to answer a
+    well-formed value of nothing, which reads as « this fund is worth zero ».
     """
+    if fund_id is not None:
+        await mine_or_404(
+            db, Fund, fund_id, pick("Fonds introuvable.", "Fund not found.")
+        )
     value = await valuation_service.net_asset_value(
         db, currency=currency.upper(), as_of=as_of, fund_id=fund_id
     )

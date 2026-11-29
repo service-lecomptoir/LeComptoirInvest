@@ -225,7 +225,7 @@
     "eligibilityRecorded": "Éligibilité enregistrée.",
     "letterLanguage": "Langue des courriers",
     "letterLanguageUnset": "Non précisée",
-    "letterLanguageHint": "Les avis d'appel de fonds, les relances et le relevé annuel lui sont écrits dans cette langue. Non précisée : celle de votre société, sinon le français. La langue qu'il choisit dans son espace passe avant.",
+    "letterLanguageHint": "Les avis d'appel de fonds, les relances et le relevé annuel lui sont écrits dans cette langue. Non précisée : la langue de la société (Mon profil), sinon le français. La langue qu'il choisit dans son espace passe avant.",
     "letterLanguageTitle": "Langue des courriers de {{name}}",
     "letterLanguageRecorded": "Langue des courriers enregistrée.",
     "categories": {
@@ -666,6 +666,15 @@
     "loading": "Chargement des apparences",
     "otherFamily": "Autres"
   },
+  "companyLanguage": {
+    "title": "Langue de la société",
+    "lead": "Les avis d'appel de fonds, les relances et le relevé annuel partent dans cette langue vers chaque investisseur dont la fiche ne précise aucune langue.",
+    "field": "Langue des courriers",
+    "unset": "Non choisie (aujourd'hui : {{language}})",
+    "hint": "Non choisie : la langue du compte de la société à sa dernière connexion, sinon le français. La langue de la fiche d'un investisseur, puis celle qu'il choisit dans son espace, passent avant.",
+    "saved": "Langue de la société enregistrée.",
+    "loading": "Chargement de la langue de la société"
+  },
   "guide": {
     "title": "Guide",
     "intro": "Ce que fait chaque écran du Comptoir Invest, et les gestes pour s'en servir.",
@@ -736,7 +745,7 @@
       },
       "profile": {
         "what": "Votre compte : le nom du compte, l'adresse e-mail, le rôle et le type de compte (club ou fonds, ou société de gestion).",
-        "how": "Changez votre mot de passe et choisissez l'apparence des e-mails envoyés à vos investisseurs. Dans la section Sécurité, activez la double authentification : après le mot de passe, le code à 6 chiffres de votre application d'authentification est demandé, et un code de secours le remplace sans votre téléphone. Le nom et l'adresse se modifient dans la console d'administration."
+        "how": "Changez votre mot de passe et choisissez l'apparence des e-mails envoyés à vos investisseurs, et la langue de la société pour ceux dont la fiche ne précise aucune langue. Dans la section Sécurité, activez la double authentification : après le mot de passe, le code à 6 chiffres de votre application d'authentification est demandé, et un code de secours le remplace sans votre téléphone. Le nom et l'adresse se modifient dans la console d'administration."
       },
       "myProfile": {
         "what": "Votre compte : le nom du compte, l'adresse e-mail et le rôle.",
@@ -972,7 +981,7 @@
         },
         "languages": {
           "q": "Dans quelles langues ?",
-          "a": "L'application est en français, en anglais, en espagnol et en portugais du Brésil : le bouton de langue en haut de chaque écran ouvre la liste et change de langue. Les avis d'appel de fonds et les relances sont écrits dans la langue de chaque investisseur."
+          "a": "L'application est en français, en anglais, en espagnol et en portugais du Brésil : le bouton de langue en haut de chaque écran ouvre la liste et change de langue. Les avis d'appel de fonds et les relances sont écrits dans la langue de chaque investisseur, choisie dans le registre."
         }
       }
     }

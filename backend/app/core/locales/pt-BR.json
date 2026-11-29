@@ -233,5 +233,6 @@
   "Double authentification retirée de votre compte": "Verificação em duas etapas removida da sua conta",
   "{0} projet(s) ouvert(s) sans valorisation à cette date ({1}) : l'actif net ne peut pas être totalisé, et un projet non valorisé ne vaut pas zéro.": "{0} projeto(s) aberto(s) sem avaliação nesta data ({1}): o patrimônio líquido não pode ser totalizado, e um projeto não avaliado não vale zero.",
   "Le fonds « {0} » n'a pas de compte propre et il existe {1} autre(s) fonds : la trésorerie ne peut pas être répartie entre eux, et l'actif net ne peut pas être totalisé.": "O fundo « {0} » não tem conta própria e existe(m) {1} outro(s) fundo(s): a tesouraria não pode ser repartida entre eles, e o patrimônio líquido não pode ser totalizado.",
-  "{0} prêt(s) dont le montant dû n'est pas calculable : la dette à déduire de l'actif net n'a pas de valeur connue.": "{0} empréstimo(s) cujo valor devido não pode ser calculado: a dívida a deduzir do patrimônio líquido não tem valor conhecido."
+  "{0} prêt(s) dont le montant dû n'est pas calculable : la dette à déduire de l'actif net n'a pas de valeur connue.": "{0} empréstimo(s) cujo valor devido não pode ser calculado: a dívida a deduzir do patrimônio líquido não tem valor conhecido.",
+  "Le compte de votre société de gestion est introuvable : la langue de ses courriers ne peut pas être enregistrée.": "A conta da sua sociedade gestora não foi encontrada: o idioma das suas cartas não pode ser salvo."
 }

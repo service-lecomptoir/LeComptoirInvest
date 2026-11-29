@@ -15,8 +15,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_user, investor_scope
+from app.api.deps import current_user, investor_scope, mine_or_404
 from app.database import SESSION
+from app.models.fund import Fund
+from app.models.investor import Investor
 from app.models.user import User
 from app.services import performance_service, portfolio_service
 from app.core.i18n import pick
@@ -83,6 +85,19 @@ async def performance(
                 ),
             )
 
+    # ⚠️ A NAMED INVESTOR OR FUND IS THE CALLER'S OR 404: another firm's used to answer
+    # a performance of nothing, which reads as « nothing paid in, nothing returned ».
+    if target is not None:
+        await mine_or_404(
+            db,
+            Investor,
+            target,
+            pick("Investisseur introuvable.", "Investor not found."),
+        )
+    if fund_id is not None:
+        await mine_or_404(
+            db, Fund, fund_id, pick("Fonds introuvable.", "Fund not found.")
+        )
     measured = await performance_service.performance(
         db, as_of=as_of, investor_id=target, fund_id=fund_id
     )
@@ -126,6 +141,9 @@ async def capital_account(
                 "Say which investor the capital account is for.",
             ),
         )
+    await mine_or_404(
+        db, Investor, target, pick("Investisseur introuvable.", "Investor not found.")
+    )
     try:
         lines = await portfolio_service.capital_account(
             db, target, since=since, until=until

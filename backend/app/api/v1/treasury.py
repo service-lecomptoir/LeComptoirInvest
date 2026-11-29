@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_manager, investor_scope
+from app.api.deps import current_manager, investor_scope, mine_or_404
 from app.core import camt
 from app.core import fund_time
 from app.database import SESSION
@@ -208,20 +208,27 @@ async def attribute(
     db: AsyncSession = SESSION,
 ):
     """A human says whose money this is. The proposal never does it on its own."""
-    movement = await db.get(BankMovement, movement_id)
-    if movement is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Mouvement introuvable.", "Movement not found."),
-        )
-    subscription = await db.get(Subscription, data.subscription_id)
-    if subscription is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Souscription introuvable.", "Subscription not found."),
-        )
+    movement = await mine_or_404(
+        db,
+        BankMovement,
+        movement_id,
+        pick("Mouvement introuvable.", "Movement not found."),
+    )
+    subscription = await mine_or_404(
+        db,
+        Subscription,
+        data.subscription_id,
+        pick("Souscription introuvable.", "Subscription not found."),
+    )
+    # ⚠️ A NAMED CALL IS THE CALLER'S OR 404. Another firm's used to be read as « no
+    # call », and the money was attributed anyway, against no call at all.
     call = (
-        await db.get(CapitalCall, data.capital_call_id)
+        await mine_or_404(
+            db,
+            CapitalCall,
+            data.capital_call_id,
+            pick("Appel introuvable.", "Call not found."),
+        )
         if data.capital_call_id
         else None
     )
@@ -288,12 +295,12 @@ async def open_call(
     call, it is an invoice the investor never agreed to — and it would show up on their
     portal as something they owe.
     """
-    subscription = await db.get(Subscription, data.subscription_id)
-    if subscription is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Souscription introuvable.", "Subscription not found."),
-        )
+    subscription = await mine_or_404(
+        db,
+        Subscription,
+        data.subscription_id,
+        pick("Souscription introuvable.", "Subscription not found."),
+    )
     if data.amount <= 0:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -337,7 +344,9 @@ async def _iban_for(db: AsyncSession, call: CapitalCall) -> str | None:
         )
     ).scalar_one_or_none()
     if fund_id is not None:
-        fund = await db.get(Fund, fund_id)
+        fund = (
+            await db.execute(select(Fund).where(Fund.id == fund_id))
+        ).scalar_one_or_none()
         if fund is not None and fund.iban:
             return fund.iban
 
@@ -513,12 +522,9 @@ async def preview_notice(
     previewing a notice to a British investor sees English. That is the point, and
     `language` says which one it is so the difference reads as deliberate.
     """
-    call = await db.get(CapitalCall, call_id)
-    if call is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Appel introuvable.", "Call not found."),
-        )
+    call = await mine_or_404(
+        db, CapitalCall, call_id, pick("Appel introuvable.", "Call not found.")
+    )
     try:
         prepared = await notice_service.prepare(db, call=call, as_of=as_of, kind=kind)
     except ValueError as exc:
@@ -541,12 +547,9 @@ async def send_notice(
     recorded as notified when it was not turns the fund's own omission into an accusation
     against the investor, and `LateCall.never_notified` exists to keep those apart.
     """
-    call = await db.get(CapitalCall, call_id)
-    if call is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            pick("Appel introuvable.", "Call not found."),
-        )
+    call = await mine_or_404(
+        db, CapitalCall, call_id, pick("Appel introuvable.", "Call not found.")
+    )
     try:
         prepared = await notice_service.send(db, call=call, as_of=as_of, kind=kind)
     except mailer.MailNotSent as exc:
