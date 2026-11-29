@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Eye, Plus, ShieldAlert, ShieldCheck, ShieldQuestion, ShieldX, Users } from 'lucide-react'
 import { investorsApi } from '@/api'
 import { withOverageConsent } from '@/lib/overage'
-import { Button, Input, Select } from '@/components/ui'
+import { Button, Field, Input, Select } from '@/components/ui'
+import { SUPPORTED_LANGS } from '@/i18n'
 import {
   Card, EmptyState, Loading, Notice, PageHeader, Pill, TableWrap, Td, Th,
 } from '@/components/common/Primitives'
@@ -35,6 +36,22 @@ interface Row {
   //   PROTECTED — so the column shows « not assessed » rather than an empty cell.
   category: InvestorCategory | null
   loss_bearing_capacity: string | null
+  //   The letter language the fund recorded; null means « not specified », and the letters
+  //   then follow the management company, then French (`recipient_language` on the server).
+  locale: string | null
+}
+
+/** The letter languages: the product's own, named in their own language as the language
+ *  button names them, plus « not specified ». Never a language the letters are not written in. */
+function letterLanguageOptions(t: (key: string) => string) {
+  return [
+    { value: '', label: t('investors.letterLanguageUnset') },
+    ...SUPPORTED_LANGS.map((l) => ({ value: l.code, label: l.label })),
+  ]
+}
+
+function letterLanguageName(code: string | null): string | null {
+  return SUPPORTED_LANGS.find((l) => l.code === code)?.label ?? null
 }
 
 export default function Investors() {
@@ -43,6 +60,7 @@ export default function Investors() {
   const [creating, setCreating] = useState(false)
   const [deciding, setDeciding] = useState<Row | null>(null)
   const [assessing, setAssessing] = useState<Row | null>(null)
+  const [speaking, setSpeaking] = useState<Row | null>(null)
   const [bank, setBank] = useState<Record<string, { iban: string | null }>>({})
   const [quota, setQuota] = useState<InvestorQuota | null>(null)
 
@@ -111,6 +129,7 @@ export default function Investors() {
               <Th>{t('investors.verification')}</Th>
               <Th>{t('investors.reviewBy')}</Th>
               <Th>{t('investors.category')}</Th>
+              <Th>{t('investors.letterLanguage')}</Th>
               <Th>{t('kyc.verdict')}</Th>
               <Th>{t('investors.bankDetails')}</Th>
             </tr>
@@ -154,6 +173,17 @@ export default function Investors() {
                     </button>
                   </Td>
                   <Td>
+                    <button
+                      type="button"
+                      onClick={() => setSpeaking(speaking?.id === r.id ? null : r)}
+                      className="text-left whitespace-nowrap text-sm text-brand-navy hover:underline"
+                    >
+                      {letterLanguageName(r.locale) ?? (
+                        <span className="text-gray-400">{t('investors.letterLanguageUnset')}</span>
+                      )}
+                    </button>
+                  </Td>
+                  <Td>
                     <Button
                       size="sm"
                       variant="secondary"
@@ -193,6 +223,19 @@ export default function Investors() {
             onCancel={() => setAssessing(null)}
             onDone={() => {
               setAssessing(null)
+              load()
+            }}
+          />
+        </div>
+      )}
+
+      {speaking && (
+        <div className="mt-3">
+          <LetterLanguage
+            investor={speaking}
+            onCancel={() => setSpeaking(null)}
+            onDone={() => {
+              setSpeaking(null)
               load()
             }}
           />
@@ -372,6 +415,7 @@ function NewInvestor({ onCancel, onDone }: { onCancel: () => void; onDone: () =>
   const [company, setCompany] = useState('')
   const [email, setEmail] = useState('')
   const [iban, setIban] = useState('')
+  const [locale, setLocale] = useState('')
   const [busy, setBusy] = useState(false)
   const { errors, check } = useFieldCheck()
 
@@ -396,6 +440,7 @@ function NewInvestor({ onCancel, onDone }: { onCancel: () => void; onDone: () =>
           company_name: kind === 'societe' ? company.trim() || null : null,
           email: email.trim() || null,
           iban: iban.trim() || null,
+          locale: locale || null,
         }, acceptOverage),
       )
       if (!created) return
@@ -442,6 +487,15 @@ function NewInvestor({ onCancel, onDone }: { onCancel: () => void; onDone: () =>
             hint={t('investors.ibanHint')}
           />
         </div>
+        <Field label={t('investors.letterLanguage')} hint={t('investors.letterLanguageHint')}>
+          <Select
+            value={locale}
+            onChange={setLocale}
+            options={letterLanguageOptions(t)}
+            aria-label={t('investors.letterLanguage')}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+          />
+        </Field>
         <div className="sm:col-span-3 flex gap-2">
           <Button type="submit" isLoading={busy}>{t('common.add')}</Button>
           <Button type="button" variant="ghost" onClick={onCancel}>{t('common.cancel')}</Button>
@@ -451,6 +505,58 @@ function NewInvestor({ onCancel, onDone }: { onCancel: () => void; onDone: () =>
   )
 }
 
+
+/**
+ * The language the fund writes to this investor in: notices, reminders, annual statement.
+ *
+ * 🔴 « NOT SPECIFIED » IS A REAL CHOICE, not a blank: the letters then follow the company's
+ * language, then French. Writing « fr » for it would outrank the company for nobody's reason.
+ * ⚠️ The investor's own choice in their space comes first, and the help under the field says so.
+ */
+function LetterLanguage({
+  investor, onCancel, onDone,
+}: { investor: Row; onCancel: () => void; onDone: () => void }) {
+  const { t } = useTranslation()
+  const [locale, setLocale] = useState(investor.locale ?? '')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      await investorsApi.setLanguage(investor.id, locale || null)
+      toast.success(t('investors.letterLanguageRecorded'))
+      onDone()
+    } catch {
+      /* handled by the interceptor */
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card className="p-4 border-brand-navy/30">
+      <p className="text-sm font-semibold text-gray-900">
+        {t('investors.letterLanguageTitle', { name: investor.display_name })}
+      </p>
+      <form onSubmit={submit} noValidate className="grid gap-3 sm:grid-cols-3 items-start mt-3">
+        <Field label={t('investors.letterLanguage')} hint={t('investors.letterLanguageHint')}>
+          <Select
+            value={locale}
+            onChange={setLocale}
+            options={letterLanguageOptions(t)}
+            aria-label={t('investors.letterLanguage')}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+          />
+        </Field>
+        <div className="flex items-center gap-2 sm:col-span-2 sm:mt-6">
+          <Button type="submit" isLoading={busy}>{t('common.confirm')}</Button>
+          <Button type="button" variant="ghost" onClick={onCancel}>{t('common.cancel')}</Button>
+        </div>
+      </form>
+    </Card>
+  )
+}
 
 /**
  * Which protections apply to this investor, and on what declared basis.

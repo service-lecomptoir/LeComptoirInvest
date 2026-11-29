@@ -223,6 +223,11 @@
     "capacity": "Capacité de perte déclarée",
     "capacityHint": "Le seuil au-delà duquel un avertissement sur les risques doit être reconnu vaut le plus élevé de 1 000 € et de 5 % de cette capacité. Tant qu'elle n'est pas déclarée, le seuil reste inconnu et tout engagement est refusé : une capacité absente n'est pas une capacité illimitée.",
     "eligibilityRecorded": "Éligibilité enregistrée.",
+    "letterLanguage": "Langue des courriers",
+    "letterLanguageUnset": "Non précisée",
+    "letterLanguageHint": "Les avis d'appel de fonds, les relances et le relevé annuel lui sont écrits dans cette langue. Non précisée : celle de votre société, sinon le français. La langue qu'il choisit dans son espace passe avant.",
+    "letterLanguageTitle": "Langue des courriers de {{name}}",
+    "letterLanguageRecorded": "Langue des courriers enregistrée.",
     "categories": {
       "retail": "Particulier",
       "sophisticated": "Averti",
@@ -703,7 +708,7 @@
       },
       "investors": {
         "what": "Le registre des investisseurs : qui a le droit de placer de l'argent ici, sur quelle vérification, et dans quelle catégorie.",
-        "how": "Ajoutez un investisseur, personne physique ou morale, avec ses coordonnées bancaires. Enregistrez la vérification de son dossier et son éligibilité : un dossier qui n'est pas accepté bloque tout engagement. Le nombre d'investisseurs inclus dans votre offre s'affiche en tête du registre ; au-delà, quand l'offre le permet, le supplément vous est demandé avant l'ajout."
+        "how": "Ajoutez un investisseur, personne physique ou morale, avec ses coordonnées bancaires. Enregistrez la vérification de son dossier et son éligibilité : un dossier qui n'est pas accepté bloque tout engagement. Le nombre d'investisseurs inclus dans votre offre s'affiche en tête du registre ; au-delà, quand l'offre le permet, le supplément vous est demandé avant l'ajout. Indiquez la langue des courriers de chaque investisseur : ses avis, ses relances et son relevé annuel lui sont écrits dans cette langue."
       },
       "subscriptions": {
         "what": "Les demandes de souscription venues du portail des investisseurs, et ce que le fonds en a fait.",

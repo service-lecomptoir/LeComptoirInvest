@@ -1,10 +1,9 @@
 """Writing to an investor: in THEIR language, and recorded only when it actually went out.
 
-🔴 THE LANGUAGE IS THE READER'S, AND THIS IS THE ONLY PLACE IN THE PRODUCT WHERE THAT IS
-TRUE. Everywhere else the reader IS the caller, so the middleware's `Accept-Language` is
-exactly right. Here a manager clicks and an investor reads. `i18n.use_lang` exists for this,
-and until now it had no caller in production - a mechanism with no user is indistinguishable
-from a rule nobody applies, which this repository has four of on record.
+🔴 THE LANGUAGE IS THE READER'S. Everywhere else the reader IS the caller, so the
+middleware's `Accept-Language` is exactly right. Here a manager clicks and an investor
+reads: the letter is built inside `i18n.use_lang`, with the language that
+`recipient_language.of_investor` answers (the one answer the statement reads too).
 
 🔴 AND THE RECORD FOLLOWS THE LETTER, NOT THE CLICK. `notified_on` and `last_reminded_on` are
 written ONLY after the relay accepted the message. A call marked as notified that nobody
@@ -37,8 +36,12 @@ from app.models.fund import Fund
 from app.models.investor import Investor
 from app.models.subscription import Subscription
 from app.models.treasury import CapitalCall, Contribution
-from app.models.user import User
-from app.services import call_chasing_service, email_themes, mailer
+from app.services import (
+    call_chasing_service,
+    email_themes,
+    mailer,
+    recipient_language,
+)
 
 #: The two letters a fund sends about a call. Named rather than passed as a boolean: a
 #: `is_reminder=True` at a call site reads as a formatting option, and these are two
@@ -63,41 +66,6 @@ class PreparedNotice:
     #: Whether this installation could send it at all. Carried to the screen so a manager
     #: reads « sending is not set up » before clicking, not after.
     sending_is_configured: bool
-
-
-async def language_of(db: AsyncSession, investor: Investor) -> str:
-    """The language this investor is written to in.
-
-    The order is a decision, not a convenience:
-
-    1. **Their own account's locale**, when they have one and have signed in. They set it
-       themselves (the screen's language at each sign-in, the language button), and their
-       own choice outranks whatever the fund typed for them.
-    2. **`Investor.locale`**, what the fund recorded. Most investors have no portal account.
-    3. **The product default.** Not a guess - the language the letters were written in.
-
-    ⚠️ `country_code` IS DELIBERATELY NOT IN THAT LIST. Belgium is French and Dutch,
-    Switzerland French, German and Italian, Canada French and English. Deriving a language
-    from a country is wrong for a whole nation of investors at once, and it is wrong
-    silently: the letter goes out looking perfectly normal.
-    """
-    # 🔴 AN ACCOUNT THAT NEVER SIGNED IN HAS CHOSEN NOTHING (28 Nov 2026). `User.locale` is
-    # never empty (the column's default is French), so reading it alone let a default
-    # nobody chose outrank the fund's « en ». It is written at each sign-in and by the
-    # language button, both behind a sign-in: an account signed in once holds a choice.
-    if investor.user_id is not None:
-        chosen = (
-            await db.execute(
-                select(User.locale).where(
-                    User.id == investor.user_id, User.last_login_at.is_not(None)
-                )
-            )
-        ).scalar_one_or_none()
-        if chosen:
-            return i18n.normalise(chosen)
-    if investor.locale:
-        return i18n.normalise(investor.locale)
-    return i18n.DEFAULT
 
 
 async def _facts(
@@ -197,7 +165,7 @@ async def prepare(
             )
         )
 
-    language = await language_of(db, investor)
+    language = await recipient_language.of_investor(db, investor)
     # 🔴 THE ONE LINE THIS WHOLE MODULE EXISTS FOR. Everything built inside this block reads
     # the investor's language, whatever language the manager who clicked is using.
     with i18n.use_lang(language):
@@ -322,7 +290,6 @@ __all__ = [
     "KINDS",
     "REMINDER",
     "PreparedNotice",
-    "language_of",
     "prepare",
     "send",
 ]

@@ -195,7 +195,8 @@ appelant.
 
 | Décision | Pourquoi |
 |---|---|
-| La langue vient de **son compte**, sinon de `investors.locale`, sinon du défaut | son propre choix prime sur ce que le fonds a noté ; **rien** n'est déduit du pays (la Belgique est FR et NL, la Suisse FR, DE et IT, le Canada FR et EN) |
+| La langue vient de **son compte** (une fois connecté), sinon de la **Langue des courriers** de sa fiche (`investors.locale`), sinon de la **langue de la société** (son compte, une fois connecté), sinon du français ; une seule fonction, `services/recipient_language.of_investor`, lue par l'avis, la relance et le relevé (29 nov 2026) | son propre choix prime sur ce que le fonds a noté ; **jamais** la langue de celui qui clique (`tests_unit/test_a_letter_never_reads_the_language_of_whoever_clicks.py`) ; **rien** n'est déduit du pays (la Belgique est FR et NL, la Suisse FR, DE et IT, le Canada FR et EN) |
+| La Langue des courriers se saisit **dans le registre**, à l'ajout et ensuite (`PUT /investors/{id}/language`), parmi les quatre langues du produit ; vide = « non précisée » (NULL), jamais « fr » | jusqu'au 29 nov 2026 aucune route ni aucun écran ne l'écrivait (Pydantic l'ignorait à l'ajout) : tout investisseur sans compte recevait du français ; la modification entre au journal d'audit |
 | **Lire n'est pas envoyer** : deux routes | un écran qui marquerait l'appel notifié en affichant le texte ferait taire la liste de relance pour quiconque a seulement regardé |
 | Un envoi refusé **n'enregistre rien** | `never_notified` distingue « on ne lui a jamais écrit » de « il est en retard » ; une marque fausse transforme l'omission du fonds en reproche à l'investisseur |
 | La relance demande **ce qui manque**, jamais l'appel entier | le paiement partiel est la norme ; réclamer le tout se lit « ils ont perdu mon virement » |

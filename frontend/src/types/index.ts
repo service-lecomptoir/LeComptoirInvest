@@ -114,6 +114,9 @@ export interface Investor {
   /** The amount above which a risk warning must be acknowledged. null is never « no limit ». */
   warning_threshold: string | null
   threshold_reason: string | null
+  /** The language the fund writes to them in, null when it said none (the company's
+   *  language then, otherwise French). */
+  locale: string | null
 }
 
 export type InvestorCategory = 'retail' | 'sophisticated' | 'professional'

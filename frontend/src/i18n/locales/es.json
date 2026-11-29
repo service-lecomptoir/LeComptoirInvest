@@ -223,6 +223,11 @@
     "capacity": "Capacidad de pérdida declarada",
     "capacityHint": "El umbral a partir del cual debe reconocerse una advertencia sobre los riesgos es el mayor entre 1.000 € y el 5 % de esta capacidad. Mientras no se declare, el umbral sigue siendo desconocido y se rechaza todo compromiso: una capacidad ausente no es una capacidad ilimitada.",
     "eligibilityRecorded": "Elegibilidad registrada.",
+    "letterLanguage": "Idioma de las cartas",
+    "letterLanguageUnset": "Sin especificar",
+    "letterLanguageHint": "Los avisos de llamado de capital, los recordatorios y el estado de cuenta anual se le redactan en este idioma. Sin especificar: el de su sociedad; si no, el francés. El idioma que elija en su espacio tiene prioridad.",
+    "letterLanguageTitle": "Idioma de las cartas de {{name}}",
+    "letterLanguageRecorded": "Idioma de las cartas registrado.",
     "categories": {
       "retail": "Minorista",
       "sophisticated": "Calificado",
@@ -703,7 +708,7 @@
       },
       "investors": {
         "what": "El registro de los inversionistas: quién tiene derecho a colocar dinero aquí, con qué verificación y en qué categoría.",
-        "how": "Agregue un inversionista, persona física o jurídica, con sus datos bancarios. Registre la verificación de su expediente y su elegibilidad: un expediente que no está aceptado bloquea todo compromiso. La cantidad de inversionistas incluidos en su plan aparece al inicio del registro; más allá, cuando el plan lo permite, se le pide el suplemento antes del registro."
+        "how": "Agregue un inversionista, persona física o jurídica, con sus datos bancarios. Registre la verificación de su expediente y su elegibilidad: un expediente que no está aceptado bloquea todo compromiso. La cantidad de inversionistas incluidos en su plan aparece al inicio del registro; más allá, cuando el plan lo permite, se le pide el suplemento antes del registro. Indique el idioma de las cartas de cada inversionista: sus avisos, recordatorios y estado de cuenta anual se le redactan en ese idioma."
       },
       "subscriptions": {
         "what": "Las solicitudes de suscripción que llegan del portal de los inversionistas, y lo que el fondo hizo con ellas.",

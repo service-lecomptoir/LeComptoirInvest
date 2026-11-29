@@ -3,7 +3,7 @@ speaks it too.
 
 🔴 MEASURED ON 28 NOV 2026: `User.locale` was read and never written. The password link,
 the second factor's letter, the deletion notice and every letter to an investor with a
-portal account (`notice_service.language_of`, which puts the account's language FIRST)
+portal account (`recipient_language.of_investor`, which puts the account's language FIRST)
 read it, and nothing in the product ever set it: every account stayed on the column's
 default, French. An English investor whose fund had recorded « en » got his capital call in
 French, because the account's never-chosen « fr » outranked what the fund typed.
@@ -30,7 +30,7 @@ from app.database import get_db
 from app.main import app
 from app.models.investor import Investor
 from app.models.user import INVESTOR, MANAGER, User
-from app.services import notice_service
+from app.services import recipient_language
 
 PASSWORD = "un-mot-de-passe-long"
 
@@ -136,7 +136,7 @@ async def _investor(db, *, account: User | None, recorded: str | None) -> Invest
 async def test_an_account_never_signed_in_leaves_the_language_to_the_funds_record(db):
     account = await _holder(db, email="bernard@investisseur.fr", role=INVESTOR)
     investor = await _investor(db, account=account, recorded="en")
-    assert await notice_service.language_of(db, investor) == "en"
+    assert await recipient_language.of_investor(db, investor) == "en"
 
 
 @pytest.mark.asyncio
@@ -144,4 +144,4 @@ async def test_the_language_the_investor_chose_outranks_the_funds_record(client,
     account = await _holder(db, email="bernard@investisseur.fr", role=INVESTOR)
     investor = await _investor(db, account=account, recorded="fr")
     await _sign_in(client, account.email, lang="en")
-    assert await notice_service.language_of(db, investor) == "en"
+    assert await recipient_language.of_investor(db, investor) == "en"

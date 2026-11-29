@@ -89,6 +89,10 @@ export const investorsApi = {
   // folding it into the KYC verdict would let an « accepted » click quietly lift a cap.
   setEligibility: (id: string, body: { category: InvestorCategory; loss_bearing_capacity?: string | null }) =>
     apiClient.post<Investor>(`/investors/${id}/eligibility`, body),
+  // The letter language: one of the four languages, or null for « not specified »
+  // (the letters then follow the company, then French).
+  setLanguage: (id: string, locale: string | null) =>
+    apiClient.put<Investor>(`/investors/${id}/language`, { locale }),
   bankDetails: (id: string) =>
     apiClient.get<{ iban: string | null; bic: string | null; virtual_iban: string | null }>(
       `/investors/${id}/bank-details`),

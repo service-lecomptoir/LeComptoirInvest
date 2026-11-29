@@ -18,7 +18,7 @@ from app.api.deps import investor_scope
 from app.database import SESSION
 from app.core import firm_scope, i18n
 from app.models.investor import Investor
-from app.services import notice_service, statement_pdf, statement_service
+from app.services import recipient_language, statement_pdf, statement_service
 from app.core.i18n import pick
 
 router = APIRouter(tags=["statements"])
@@ -93,7 +93,7 @@ async def _prepared(
             pick("Investisseur introuvable.", "Investor not found."),
         )
     language = (
-        await notice_service.language_of(db, investor)
+        await recipient_language.of_investor(db, investor)
         if investor is not None
         else i18n.DEFAULT
     )

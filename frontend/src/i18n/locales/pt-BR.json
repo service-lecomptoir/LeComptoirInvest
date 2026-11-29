@@ -223,6 +223,11 @@
     "capacity": "Capacidade de perda declarada",
     "capacityHint": "O limite a partir do qual um aviso sobre os riscos deve ser reconhecido é o maior entre € 1.000 e 5% dessa capacidade. Enquanto ela não for declarada, o limite continua desconhecido e qualquer compromisso é recusado: uma capacidade ausente não é uma capacidade ilimitada.",
     "eligibilityRecorded": "Elegibilidade registrada.",
+    "letterLanguage": "Idioma das cartas",
+    "letterLanguageUnset": "Não informado",
+    "letterLanguageHint": "Os avisos de chamada de capital, os lembretes e o extrato anual são redigidos para ele neste idioma. Não informado: o da sua empresa; senão, o francês. O idioma que ele escolher no espaço dele tem prioridade.",
+    "letterLanguageTitle": "Idioma das cartas de {{name}}",
+    "letterLanguageRecorded": "Idioma das cartas registrado.",
     "categories": {
       "retail": "Varejo",
       "sophisticated": "Qualificado",
@@ -703,7 +708,7 @@
       },
       "investors": {
         "what": "O registro dos investidores: quem tem o direito de aplicar dinheiro aqui, com qual verificação e em qual categoria.",
-        "how": "Adicione um investidor, pessoa física ou jurídica, com seus dados bancários. Registre a verificação do cadastro dele e a elegibilidade: um cadastro que não foi aceito bloqueia qualquer compromisso. O número de investidores incluídos no seu plano aparece no topo do registro; além dele, quando o plano permite, o adicional é pedido antes do cadastro."
+        "how": "Adicione um investidor, pessoa física ou jurídica, com seus dados bancários. Registre a verificação do cadastro dele e a elegibilidade: um cadastro que não foi aceito bloqueia qualquer compromisso. O número de investidores incluídos no seu plano aparece no topo do registro; além dele, quando o plano permite, o adicional é pedido antes do cadastro. Informe o idioma das cartas de cada investidor: os avisos, lembretes e o extrato anual dele são redigidos nesse idioma."
       },
       "subscriptions": {
         "what": "As solicitações de subscrição vindas do portal dos investidores, e o que o fundo fez com elas.",

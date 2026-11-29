@@ -223,6 +223,11 @@
     "capacity": "Declared loss-bearing capacity",
     "capacityHint": "The threshold above which a risk warning must be acknowledged is the greater of 1,000 € and 5 % of this capacity. While it is undeclared the threshold stays unknown and every commitment is refused: an absent capacity is not an unlimited one.",
     "eligibilityRecorded": "Eligibility recorded.",
+    "letterLanguage": "Letter language",
+    "letterLanguageUnset": "Not specified",
+    "letterLanguageHint": "Capital call notices, reminders and the annual statement are written to them in this language. Not specified: your company's language, otherwise French. The language they choose in their own space comes first.",
+    "letterLanguageTitle": "Letter language of {{name}}",
+    "letterLanguageRecorded": "Letter language recorded.",
     "categories": {
       "retail": "Retail",
       "sophisticated": "Sophisticated",
@@ -703,7 +708,7 @@
       },
       "investors": {
         "what": "The investor register: who may invest here, on what verification, and in which category.",
-        "how": "Add an investor, a person or a company, with their bank details. Record the verification of their file and their eligibility: a file that is not accepted blocks any commitment. The number of investors your plan includes shows at the top of the register; beyond it, when the plan allows, the extra charge is put to you before the addition."
+        "how": "Add an investor, a person or a company, with their bank details. Record the verification of their file and their eligibility: a file that is not accepted blocks any commitment. The number of investors your plan includes shows at the top of the register; beyond it, when the plan allows, the extra charge is put to you before the addition. Set each investor's letter language: their notices, reminders and annual statement are written to them in it."
       },
       "subscriptions": {
         "what": "The subscription requests from the investors' portal, and what the fund did with them.",

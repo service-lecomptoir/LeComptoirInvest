@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import current_manager, current_user, investor_scope
-from app.core import eligibility, kyc, landlord_kind_values
+from app.core import eligibility, firm_scope, i18n, kyc, landlord_kind_values
 from app.core import fund_time
 from app.database import SESSION
 from app.models.investor import Investor
@@ -44,6 +44,10 @@ class InvestorIn(BaseModel):
     payout_currency: str | None = None
     is_pep: bool = False
     source_of_funds: str | None = None
+    #: The « Langue des courriers »: one of `i18n.SUPPORTED`, or None for « they never
+    #: said » (the letters then follow the management company, then French). See
+    #: `services.recipient_language`.
+    locale: str | None = None
 
 
 class InvestorOut(BaseModel):
@@ -78,6 +82,8 @@ class InvestorOut(BaseModel):
     #: established. ⚠️ None is never « no limit ».
     warning_threshold: Decimal | None = None
     threshold_reason: str | None = None
+    #: The language the fund recorded for its letters, None when it recorded none.
+    locale: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -117,6 +123,7 @@ def _out(investor: Investor, *, today: date | None = None) -> InvestorOut:
         loss_bearing_capacity=investor.loss_bearing_capacity,
         warning_threshold=threshold.amount,
         threshold_reason=threshold.unavailable_reason,
+        locale=investor.locale,
     )
 
 
@@ -157,6 +164,30 @@ async def quota(
     return await license_service.quota_outlook(db, user, adding=1)
 
 
+def _letter_language(code: str | None) -> str | None:
+    """The « Langue des courriers » as stored: one of the product's languages, or None.
+
+    🔴 ONLY A LANGUAGE THE LETTERS ARE WRITTEN IN. A record saying Dutch while the letter
+    leaves in French would be the record lying: refused here, said in the reader's language.
+    ⚠️ EMPTY IS « THEY NEVER SAID » (None), never « fr »: the letters then follow the
+    management company, and a French written in by default would outrank it.
+    """
+    raw = (code or "").strip()
+    if not raw:
+        return None
+    if raw not in i18n.SUPPORTED:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            pick(
+                f"Langue des courriers inconnue : {raw!r}. Attendu : "
+                f"{', '.join(i18n.SUPPORTED)}.",
+                f"Unknown letter language: {raw!r}. Expected: "
+                f"{', '.join(i18n.SUPPORTED)}.",
+            ),
+        )
+    return raw
+
+
 @router.post("", response_model=InvestorOut, status_code=status.HTTP_201_CREATED)
 async def create_investor(
     data: InvestorIn,
@@ -179,14 +210,15 @@ async def create_investor(
                 f"Unknown legal form: {data.kind!r}. Expected « personne » or « societe ».",
             ),
         )
+    locale = _letter_language(data.locale)
     # 🔴 CHECKED BEFORE THE ROW EXISTS, never after. A guard placed after the flush
     # would refuse an investor already written, and the refusal message would be a lie: the
     # register would carry them and the next call would count them.
     await license_service.check_investor_quota(
         db, user, adding=1, accept_overage=accept_overage
     )
-    payload = data.model_dump(exclude={"iban"})
-    investor = Investor(**payload)
+    payload = data.model_dump(exclude={"iban", "locale"})
+    investor = Investor(**payload, locale=locale)
     # Through the property, so the fingerprint is written in the same breath as the cipher.
     investor.iban = data.iban
     db.add(investor)
@@ -321,6 +353,38 @@ async def set_eligibility(
         )
     investor.category = data.category
     investor.loss_bearing_capacity = data.loss_bearing_capacity
+    await db.flush()
+    return _out(investor)
+
+
+class LetterLanguageIn(BaseModel):
+    #: One of `i18n.SUPPORTED`, or None to go back to « they never said ».
+    locale: str | None = None
+
+
+@router.put("/{investor_id}/language", response_model=InvestorOut)
+async def set_letter_language(
+    investor_id: uuid.UUID,
+    data: LetterLanguageIn,
+    _: User = Depends(current_manager),
+    db: AsyncSession = SESSION,
+):
+    """Change the language the fund writes to this investor in (« Langue des courriers »).
+
+    Every letter and document addressed to them reads it through
+    `recipient_language.of_investor`; the audit journal records the change (the table is
+    audited, the column is no noise).
+
+    ⚠️ 404 AND NOT 403 for another firm's investor: `Session.get()` may answer from the
+    identity map, past the per-firm filter, so the ownership is asked out loud.
+    """
+    investor = await db.get(Investor, investor_id)
+    if investor is None or not firm_scope.owns(investor):
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            pick("Investisseur introuvable.", "Investor not found."),
+        )
+    investor.locale = _letter_language(data.locale)
     await db.flush()
     return _out(investor)
 
