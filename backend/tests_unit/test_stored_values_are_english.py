@@ -33,6 +33,14 @@ _CONSTANT = re.compile(
 
 #: 🔴 THE COMPLETE INVENTORY. Adding a line is a deliberate act; that is the whole point.
 APPROVED: dict[str, str] = {
+    # Why the mail relay's door refuses a relay (29 Nov 2026): the shared core's words
+    # (`core/mail_relay.py`, the same in every product), read in a log, never stored.
+    "PORT": "port",
+    "IP_LITERAL": "ip_literal",
+    "LOCAL_NAME": "local_name",
+    "NOT_A_HOST": "not_a_host",
+    "NOT_PUBLIC": "not_public",
+    "UNRESOLVED": "unresolved",
     # Why a product holds an erasure (the owner, 14 Nov 2026): the shared core's codes
     # (`core/self_delete.HOLD_CODES`), the same in every product and in Alice, written in
     # the journal (`why`) and sent to Alice; and the language its sentence falls back to.

@@ -38,9 +38,8 @@ from __future__ import annotations
 import logging
 from email.message import EmailMessage
 
-import aiosmtplib
-
 from app.core.i18n import pick
+from app.core import mail_relay
 from app.services.comm_config import get_effective_comm
 
 logger = logging.getLogger(__name__)
@@ -102,12 +101,18 @@ async def send(*, to: str, subject: str, body: str, html: str) -> None:
     message.add_alternative(html, subtype="html")
 
     try:
-        await aiosmtplib.send(
+        # 🔴 THROUGH THE ONE DOOR (29 Nov 2026): the relay Alice serves is resolved now
+        # and reached at an address checked public, on port 587 or 2525; this
+        # installation's own relay (`ENVIRONMENT_RELAY`) is not guarded.
+        await mail_relay.send(
             message,
-            hostname=settings.SMTP_HOST,
+            host=settings.SMTP_HOST,
             port=settings.SMTP_PORT,
+            environment=settings.ENVIRONMENT_RELAY,
             username=settings.SMTP_USER or None,
             password=settings.SMTP_PASSWORD or None,
+            # aiosmtplib's default context, as before this door.
+            tls_context=None,
             start_tls=settings.SMTP_TLS,
         )
     except Exception as exc:  # noqa: BLE001 - every failure is the same fact: not sent

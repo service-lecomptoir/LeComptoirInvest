@@ -55,6 +55,10 @@ class EffectiveComm:
     SMTP_FROM_EMAIL: str
     SMTP_FROM_NAME: str
     SMTP_TLS: bool
+    #: This installation's OWN relay, host and port as its environment names them (the
+    #: shared store's Brevo in production): the one relay the door of
+    #: `app/core/mail_relay.py` leaves unguarded. Never laid over by Alice.
+    ENVIRONMENT_RELAY: tuple[str, int] = ("", 587)
 
     @property
     def can_send(self) -> bool:
@@ -77,6 +81,7 @@ def _from_env() -> dict:
         "SMTP_FROM_EMAIL": settings.SMTP_FROM_EMAIL or "",
         "SMTP_FROM_NAME": settings.SMTP_FROM_NAME or "",
         "SMTP_TLS": bool(getattr(settings, "SMTP_TLS", True)),
+        "ENVIRONMENT_RELAY": (settings.SMTP_HOST or "", int(settings.SMTP_PORT or 587)),
     }
 
 
@@ -124,6 +129,20 @@ def _merge(env: dict, alice: dict | None) -> dict:
         merged["SMTP_PORT"] = int(alice["smtp_port"])
     if "smtp_tls" in alice:
         merged["SMTP_TLS"] = bool(alice["smtp_tls"])
+    # 🔴 A RELAY ALICE REFUSES TO SERVE IS NO RELAY, never the environment's (29 Nov 2026).
+    # Alice serves no typed relay that fails the outbound guard: `smtp_host` comes empty
+    # and `smtp_refused` says why. Merged as « empty overwrites nothing », the
+    # environment's relay would have taken its place in silence. No e-mail leaves until
+    # the relay is corrected in Alice, and the log says so.
+    why = (alice.get("smtp_refused") or "").strip()
+    if why:
+        merged["SMTP_HOST"] = ""
+        logger.error(
+            "comm-config: Alice serves no SMTP relay for %s (%s); no e-mail leaves until "
+            "it is corrected in Alice, the environment's relay is not used instead.",
+            _APP,
+            why,
+        )
     return merged
 
 

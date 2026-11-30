@@ -9,5 +9,14 @@
 #
 # 🔴 `app/core/self_delete.py` IS THE SHARED CORE OF THE ERASURE OF A SPACE (13 Nov 2026),
 # under the same rule and for the same reason (`tests_unit/test_the_self_delete_core_is_shared.py`).
+#
+# 🔴 `app/core/mail_relay.py` IS THE SHARED CORE OF THE MAIL RELAY'S DOOR (29 Nov 2026),
+# written at 100 columns in Immo, checked by its fingerprint
+# (`tests_unit/test_every_smtp_connection_goes_through_the_one_door.py`): same exception,
+# same reason.
 [format]
-exclude = ["app/core/two_factor.py", "app/core/self_delete.py"]
+exclude = [
+    "app/core/two_factor.py",
+    "app/core/self_delete.py",
+    "app/core/mail_relay.py",
+]
