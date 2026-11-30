@@ -1,14 +1,22 @@
 """Where this product takes its sending configuration from: Alice first, the environment second.
 
 🔴 THE CONFIGURATION COMES FROM ALICE, THE ENVIRONMENT IS ONLY A FALLBACK. That is the
-platform's rule, and the three sibling products already apply it with this same module.
-Invest was absent from it because it sent nothing: writing it a `.env.prod` by hand would
-have brought back exactly the gesture the shared store and the console removed, which is
-editing four files every time anything changes.
+platform's rule, and the sibling products already apply it with this same module. Writing
+this product a `.env.prod` by hand instead would bring back exactly the gesture the shared
+store and the console removed, which is editing one file per product every time anything
+changes.
+
+🔴 A SHARED CORE (30 Nov 2026): the same file, byte for byte, in BTP, Compta, Invest, PDF and
+Syndic, BTP's being the reference. It was five copies that differed by one line (the
+product's code, which only named the product in a log line) and by a paragraph: a fix in
+one stayed in one. Each product's test pins its SHA-256, and Portail360's batch « Noyaux
+communs à jour » compares every copy with BTP's. Change it in BTP, copy it everywhere, pin
+it again. What belongs to the product stays out of it: the scope it asks Alice for
+(`alice_client.comm_config`, `?app=`), its settings.
 
 Alice's NON-EMPTY values are laid over the environment, never the other way round. With
 Alice unreachable, sending carries on with whatever the environment holds: an unavailable
-console must not stop a fund writing to its investors.
+console must not stop a workspace writing to its recipients.
 
 🔴 AND AN EMPTY VALUE REPLACES NOTHING, which is the finest point of the merge. Alice no
 longer returns a shared sending address: a scope that entered none gets « ». If that empty
@@ -32,8 +40,6 @@ from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-#: This product's code in Alice's registry. Written here and nowhere else.
-_APP = "invest"
 #: Five minutes. Short enough that a change in the console shows up straight away, long
 #: enough that a batch of notices does not make one request per letter.
 _TTL_SECONDS = 300.0
@@ -138,9 +144,9 @@ def _merge(env: dict, alice: dict | None) -> dict:
     if why:
         merged["SMTP_HOST"] = ""
         logger.error(
-            "comm-config: Alice serves no SMTP relay for %s (%s); no e-mail leaves until "
-            "it is corrected in Alice, the environment's relay is not used instead.",
-            _APP,
+            "comm-config: Alice serves no SMTP relay for this product (%s); no e-mail "
+            "leaves until it is corrected in Alice, the environment's relay is not used "
+            "instead.",
             why,
         )
     return merged
