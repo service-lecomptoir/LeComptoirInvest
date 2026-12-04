@@ -174,6 +174,30 @@ def render_html(statement: Statement, labels: dict, *, issuer: str = "") -> str:
     )
 
 
+#: What the renderer gets instead of any other resource: a transparent pixel, never a
+#: request nor a read.
+_NOTHING = (
+    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+)
+
+
+def _resource(uri: str, rel: str | None = None) -> str:
+    """What xhtml2pdf may load for `uri`: nothing but an inline `data:` resource.
+
+    🔴 XHTML2PDF IS AN HTTP CLIENT AND A FILE READER (sweep of 4 Dec 2026, the defect the
+    sister products closed on 1 Dec). Without a callback it fetched every `http(s)://`
+    address an `<img>` or a style sheet of the HTML named, from this product's server,
+    internal addresses included, and read any `file:///` or plain path from its disk into
+    the document (measured: one request to a local server per statement rendered, a picture of
+    the disk printed in the PDF). The statements of this product load no resource at all (no
+    image, no style sheet, no web font): any address or path is an empty image. Guard:
+    tests_unit/test_the_pdf_renderer_fetches_nothing.py, which also holds every
+    `CreatePDF` of `app/` to this callback.
+    """
+    text = (uri or "").strip()
+    return text if text.lower().startswith("data:") else _NOTHING
+
+
 def render_pdf(statement: Statement, labels: dict, *, issuer: str = "") -> bytes:
     """The bytes an investor files. Raises rather than returning an empty document.
 
@@ -188,6 +212,7 @@ def render_pdf(statement: Statement, labels: dict, *, issuer: str = "") -> bytes
         render_html(statement, labels, issuer=issuer),
         dest=buffer,
         encoding="utf-8",
+        link_callback=_resource,
     )
     if result.err:
         raise RuntimeError(f"PDF generation failed (code {result.err})")
