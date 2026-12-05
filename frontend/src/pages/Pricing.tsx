@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { usePublicPageAudience } from '@/lib/usePublicPageAudience'
 import { useContactEmail } from '@/lib/contact'
 import { Check, LogIn } from 'lucide-react'
 import { publicApi, type PublicPlan } from '@/api'
@@ -42,6 +43,7 @@ export default function Pricing() {
   useEffect(() => {
     document.title = `Le Comptoir Invest | ${t('pricing.title')}`
   }, [t, i18n.language])
+  usePublicPageAudience('/pricing')
 
   return (
     <div className="min-h-screen bg-gray-50">

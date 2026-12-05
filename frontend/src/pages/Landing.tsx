@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { usePublicPageAudience } from '@/lib/usePublicPageAudience'
 import { ArrowRight, ArrowDownLeft, ArrowUpRight, Mail, Menu, Minus, Plus, Scale, X } from 'lucide-react'
 import i18n, { resolveLang, type LangCode } from '@/i18n'
 import { useContactEmail } from '@/lib/contact'
@@ -425,6 +426,7 @@ const OG_LOCALES: Record<LangCode, string> = { fr: 'fr_FR', en: 'en_GB', es: 'es
 export default function Landing() {
   const { i18n: instance } = useTranslation()
   useLandingSeo(instance.language || 'fr')
+  usePublicPageAudience('/')
   // The sign-up form under the plans: a plan's id, « » for no plan yet, « quote » for a
   // quotation. Every « Créer mon compte » of the page opens it.
   const [chosen, setChosen] = useState<string | null>(null)

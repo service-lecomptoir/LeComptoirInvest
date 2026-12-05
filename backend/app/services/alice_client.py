@@ -717,3 +717,20 @@ async def terms_history(account_id: UUID) -> list | None:
     if reply is None or reply.status != 200 or not isinstance(reply.body, list):
         return None
     return reply.body
+
+
+#: A page seen is not worth waiting for: Alice answers in a few milliseconds or not at all.
+_AUDIENCE_TIMEOUT = 3.0
+
+
+async def record_audience_hit(hit: dict) -> bool:
+    """Relays one public page seen to Alice (`POST /internal/audience/hits`), after the
+    visitor's answer is gone (`api/v1/audience.py`). Fail-soft: a lost visit is a lost
+    visit, never an error.
+
+    The visitor's address and user agent travel to Alice, on our own servers, so that she
+    tells robots apart and counts a visitor once a day; she writes neither."""
+    answer = await _call(
+        "POST", "/api/v1/internal/audience/hits", json=hit, timeout=_AUDIENCE_TIMEOUT
+    )
+    return answer is not None

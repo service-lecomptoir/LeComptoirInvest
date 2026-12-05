@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { usePublicPageAudience } from '@/lib/usePublicPageAudience'
 import { ArrowLeft, LogIn } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { LogoMark } from '@/components/common/Logo'
@@ -32,6 +33,7 @@ export default function Privacy() {
   useEffect(() => {
     document.title = `Le Comptoir Invest | ${t('privacy.title')}`
   }, [t, i18n.language])
+  usePublicPageAudience('/privacy')
 
   return (
     <div className="min-h-screen bg-gray-50">
