@@ -253,3 +253,28 @@ BTP and PDF under the fingerprint of `invoiceDue.test.ts`.
   or an invoice still to pay (never for a demo).
 
 French and English.
+
+## A plan paid by the month, the quarter, the half-year or the year (since 1 Dec 2026)
+
+The owner: « avoir la possibilité de payer par année, trimestre, semestre, avec une petite
+ristourne » ; « les taux pourront être modifiés dans une vue sur Alice, faut pas que ça soit
+dans le code ». ALICE decides everything (`services/billing_terms.py` in Alice, her
+`docs/BILLING_CONTRACT.md`, her console « Durées d'abonnement »); this product relays and
+draws, it holds no rate (guard `test_no_rate_of_a_term_is_written_in_the_code`).
+
+- « Mon abonnement », under the plan's card: « Durée de paiement » (`BillingTermCard`, the
+  card of Le Comptoir Immo, `components/billing/BillingTermCard.tsx` and `billingTerm.ts`
+  the same files in every product but Immo, words and server lent by `planOfferHost.ts`).
+  It reads Alice's offer (`current.terms` priced by Alice, `billing_months`,
+  `next_billing_months`, `renews_on`, `next_plan_id`): the term in force, the one waiting
+  for the renewal, a cheaper plan waiting for it, and « Changer de durée » for the
+  subscriber. Nothing before Alice answered; no card for a plan without terms (free, on
+  quotation), a demonstration account or an ended licence.
+- `POST C:/Program Files/Git/api/v1/billing/term` relays Alice's `billing/term` (the subscriber alone, journaled
+  `subscription.term_chosen`), on the contract of Immo's `POST /subscription/term`; her
+  refusals (422 a term not offered, 409 a payment pending) said in the reader's language.
+- Plan change on a period paid in advance: a cheaper plan waits for the renewal; the
+  confirmation says so (`effective: at_renewal`), and the answer `status: scheduled`
+  (`PlanChangeOffer.tsx` and `planOffer.ts`, the same files as Immo's again).
+- One invoice per period; the overage is billed every month without the rate; a termination
+  keeps the access to the end of the period paid.

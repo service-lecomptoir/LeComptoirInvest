@@ -19,6 +19,7 @@ import type {
   BillingInvoice, BillingStatus, BillingSubscription, PaymentMethods,
 } from '@/types'
 import { PlanChangeOffer } from '@/components/billing/PlanChangeOffer'
+import { BillingTermCard } from '@/components/billing/BillingTermCard'
 import { creditsOf, nothingLeftToPay, type InvoiceCreditNote } from '@/components/billing/invoiceCredits'
 import {
   billingStartsOn, meansSettledBeforeStart, planBadgeOf, planCheckoutOf, planPayment, startsLater as planStartsLater,
@@ -451,6 +452,11 @@ export default function Billing() {
               </>
             }
           />
+
+          {/* « Durée de paiement » (the owner, 1 Dec 2026), the card of Le Comptoir Immo: the
+              month, the quarter, the half-year or the year, priced by Alice. Not for an ended
+              licence; nothing at all for a plan without terms. */}
+          {!current?.ended && <BillingTermCard canChange={!current?.is_blocked} onChanged={load} reloadWith={status} />}
 
           {/* ── The payment methods ───────────────────────────────────────────── */}
           <Card>

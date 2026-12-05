@@ -1156,7 +1156,9 @@
     "requestMessage": "Votre besoin",
     "requestMessageHelp": "Facultatif : votre usage prévu, une date, une question.",
     "requestSend": "Envoyer la demande",
-    "requestSent": "Votre demande est envoyée à notre équipe, qui vous répond rapidement."
+    "requestSent": "Votre demande est envoyée à notre équipe, qui vous répond rapidement.",
+    "effectiveAtRenewal": "La nouvelle formule prend effet au renouvellement, le {{day}} : rien n’est prélevé ni remboursé d’ici là.",
+    "doneAtRenewal": "La formule {{name}} prendra effet le {{day}}."
   },
   "privacy": {
     "title": "Confidentialité et mentions légales",
@@ -1233,5 +1235,29 @@
     "invoiceOverdue": "Votre facture de {{period}} ({{amount}}) n'est pas réglée : elle était due le {{date}}.",
     "endedExports": "Votre abonnement a pris fin : jusqu'au {{date}}, vous gardez la lecture et l'export de vos données.",
     "erasedOn": "Vos données seront effacées le {{date}}."
+  },
+  "billingTerm": {
+    "title": "Durée de paiement",
+    "infoLabel": "Explication : durée de paiement",
+    "info": "Chaque mois, ou d’avance pour un trimestre, un semestre ou une année, avec une remise.\n- Une facture par période.\n- Dépassement de la formule : facturé chaque mois, sans remise.\n- Résiliation : rien n’est remboursé, l’accès reste ouvert jusqu’à la fin de la période payée.",
+    "months1": "Mensuel",
+    "months3": "Trimestriel",
+    "months6": "Semestriel",
+    "months12": "Annuel",
+    "perMonth": "{{amount}}/mois",
+    "perPeriod3": "{{amount}} par trimestre",
+    "perPeriod6": "{{amount}} par semestre",
+    "perPeriod12": "{{amount}} par an",
+    "save": "Économisez {{rate}}",
+    "current": "Votre durée : {{term}}",
+    "waiting": "{{term}} à partir du {{day}}",
+    "planWaiting": "Formule {{plan}} à partir du {{day}}",
+    "choose": "Changer de durée",
+    "confirm": "Valider",
+    "cancel": "Annuler",
+    "changeHint": "Une période déjà payée va jusqu’à son terme : la nouvelle durée commence ensuite.",
+    "saved": "Durée enregistrée : {{term}} à partir du {{day}}.",
+    "savedNow": "Durée enregistrée : {{term}}.",
+    "unavailable": "La durée ne peut pas être changée pour le moment : réessayez dans quelques minutes."
   }
 }

@@ -662,3 +662,68 @@ async def change_request(
         raise _unavailable(exc)
     await _journal(user, "subscription.change_requested", {"plan_id": body.plan_id})
     return answer or {"status": "received"}
+
+
+# ── The payment term, from Alice (the owner, 1 Dec 2026) ─────────────────────────────────
+# The plan is paid by the month, the quarter, the half-year or the year, a small rate taken
+# off; the rates live in Alice's console, never in a product. Same contract as Le Comptoir
+# Immo's `POST /subscription/term`: Alice's `billing/term`, the subscriber alone, journaled.
+
+
+class _TermIn(BaseModel):
+    billing_months: int = Field(..., ge=1, le=12)
+
+
+def _term_refusal(code: int | None) -> HTTPException | None:
+    """Alice's refusals of a term are French only: said here in the reader's language."""
+    if code == 422:
+        return HTTPException(
+            422,
+            pick(
+                "Cette durée de paiement n'est pas proposée.",
+                "This payment term is not offered.",
+            ),
+        )
+    if code == 409:
+        return HTTPException(
+            409,
+            pick(
+                "Réglez d'abord le paiement en attente, puis changez de durée.",
+                "Settle the pending payment first, then change the term.",
+            ),
+        )
+    return None
+
+
+@router.post(
+    "/term", summary="Choose how the plan is paid (month, quarter, half-year, year)"
+)
+async def choose_term(body: _TermIn, user: User = Depends(current_manager)) -> dict:
+    """Relays Alice's `billing/term`: the term starts with the first month not invoiced, or
+    waits for the end of a period paid in advance; a Stripe subscriber is charged the new
+    term from the end of the period paid. Returns `{"billing_months", "starts_on",
+    "waiting"}`."""
+    _subscriber_only(user)
+    try:
+        answer = await alice_client.billing(
+            "POST", "term", _payer(user), json={"billing_months": body.billing_months}
+        )
+    except AliceUnavailable as exc:
+        refused = _term_refusal(getattr(exc, "status", None))
+        if refused is not None:
+            raise refused from exc
+        raise _unavailable(exc) from exc
+    if not isinstance(answer, dict):
+        raise HTTPException(
+            404,
+            pick(
+                "Aucune licence Le Comptoir Invest n'est rattachée à ce compte.",
+                "No Le Comptoir Invest licence is attached to this account.",
+            ),
+        )
+    await _journal(
+        user,
+        "subscription.term_chosen",
+        {"billing_months": body.billing_months, "starts_on": answer.get("starts_on")},
+    )
+    return answer

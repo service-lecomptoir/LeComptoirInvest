@@ -49,6 +49,10 @@ export interface Preview {
   refusal?: OfferPlan['refusal']
   next_billing_date?: string | null
   proration_amount?: number
+  /** When the change applies: `at_renewal` for a cheaper plan on a period paid in advance
+   *  (1 Dec 2026), on `effective_date`; nothing is charged nor credited now. */
+  effective?: string
+  effective_date?: string | null
 }
 
 /** The terms of sale and the data processing agreement ticked beside the plans, as each

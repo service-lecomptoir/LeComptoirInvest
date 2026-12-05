@@ -1,3 +1,4 @@
+import { CalendarClock } from 'lucide-react'
 import { forwardRef, useEffect, useId, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { InfoBubble } from '@/components/common/InfoBubble'
@@ -103,3 +104,8 @@ export const PlanButton = forwardRef<
     </Button>
   )
 })
+
+/** The payment term's pictogram (`BillingTermCard`). */
+export function TermIcon() {
+  return <CalendarClock size={18} className="shrink-0 text-gray-700" aria-hidden="true" />
+}

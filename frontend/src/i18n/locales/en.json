@@ -1156,7 +1156,9 @@
     "requestMessage": "Your need",
     "requestMessageHelp": "Optional: your expected usage, a date, a question.",
     "requestSend": "Send the request",
-    "requestSent": "Your request has been sent to our team, who will reply quickly."
+    "requestSent": "Your request has been sent to our team, who will reply quickly.",
+    "effectiveAtRenewal": "The new plan takes effect at the renewal, on {{day}}: nothing is charged or refunded until then.",
+    "doneAtRenewal": "The {{name}} plan will take effect on {{day}}."
   },
   "privacy": {
     "title": "Privacy and legal notice",
@@ -1233,5 +1235,29 @@
     "invoiceOverdue": "Your {{period}} invoice ({{amount}}) is unpaid: it was due on {{date}}.",
     "endedExports": "Your subscription has ended: until {{date}}, you can still read and export your data.",
     "erasedOn": "Your data will be erased on {{date}}."
+  },
+  "billingTerm": {
+    "title": "Payment term",
+    "infoLabel": "Explanation: payment term",
+    "info": "Every month, or in advance for a quarter, a half-year or a year, with a discount.\n- One invoice per period.\n- Use beyond the plan: billed every month, with no discount.\n- Cancellation: nothing is refunded, access stays open until the end of the period paid.",
+    "months1": "Monthly",
+    "months3": "Quarterly",
+    "months6": "Half-yearly",
+    "months12": "Yearly",
+    "perMonth": "{{amount}}/month",
+    "perPeriod3": "{{amount}} per quarter",
+    "perPeriod6": "{{amount}} per half-year",
+    "perPeriod12": "{{amount}} per year",
+    "save": "Save {{rate}}",
+    "current": "Your term: {{term}}",
+    "waiting": "{{term}} from {{day}}",
+    "planWaiting": "Plan {{plan}} from {{day}}",
+    "choose": "Change term",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "changeHint": "A period already paid runs to its end: the new term starts after it.",
+    "saved": "Term saved: {{term}} from {{day}}.",
+    "savedNow": "Term saved: {{term}}.",
+    "unavailable": "The term cannot be changed right now: try again in a few minutes."
   }
 }
