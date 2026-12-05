@@ -1156,7 +1156,9 @@
     "requestMessage": "Sua necessidade",
     "requestMessageHelp": "Opcional: o seu uso previsto, uma data, uma pergunta.",
     "requestSend": "Enviar a solicitação",
-    "requestSent": "Sua solicitação foi enviada à nossa equipe, que responderá rapidamente."
+    "requestSent": "Sua solicitação foi enviada à nossa equipe, que responderá rapidamente.",
+    "effectiveAtRenewal": "O novo plano entra em vigor na renovação, em {{day}}: nada é cobrado nem reembolsado até lá.",
+    "doneAtRenewal": "O plano {{name}} entrará em vigor em {{day}}."
   },
   "privacy": {
     "title": "Privacidade e aviso legal",
@@ -1233,5 +1235,29 @@
     "invoiceOverdue": "Sua fatura de {{period}} ({{amount}}) não foi paga: ela vencia em {{date}}.",
     "endedExports": "Sua assinatura terminou: até {{date}}, você mantém a leitura e a exportação dos seus dados.",
     "erasedOn": "Seus dados serão apagados em {{date}}."
+  },
+  "billingTerm": {
+    "title": "Periodicidade de pagamento",
+    "infoLabel": "Explicação: periodicidade de pagamento",
+    "info": "Todo mês, ou antecipadamente por um trimestre, um semestre ou um ano, com desconto.\n- Uma fatura por período.\n- Uso além do plano: cobrado todo mês, sem desconto.\n- Cancelamento: nada é reembolsado, o acesso continua aberto até o fim do período pago.",
+    "months1": "Mensal",
+    "months3": "Trimestral",
+    "months6": "Semestral",
+    "months12": "Anual",
+    "perMonth": "{{amount}}/mês",
+    "perPeriod3": "{{amount}} por trimestre",
+    "perPeriod6": "{{amount}} por semestre",
+    "perPeriod12": "{{amount}} por ano",
+    "save": "Economize {{rate}}",
+    "current": "Sua periodicidade: {{term}}",
+    "waiting": "{{term}} a partir de {{day}}",
+    "planWaiting": "Plano {{plan}} a partir de {{day}}",
+    "choose": "Mudar a periodicidade",
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "changeHint": "Um período já pago vai até o fim: a nova periodicidade começa depois dele.",
+    "saved": "Periodicidade salva: {{term}} a partir de {{day}}.",
+    "savedNow": "Periodicidade salva: {{term}}.",
+    "unavailable": "A periodicidade não pode ser alterada agora: tente de novo em alguns minutos."
   }
 }

@@ -264,9 +264,9 @@ export function PlanChangeOffer({
           routes={routes}
           askTerms={askTerms}
           onCancel={() => setChosen(null)}
-          onDone={name => {
+          onDone={(name, atRenewal) => {
             setChosen(null)
-            setDone(t('done', { name }))
+            setDone(atRenewal ? t('doneAtRenewal', { name, day: day(atRenewal) }) : t('done', { name }))
             load()
             onChanged()
           }}
@@ -337,7 +337,8 @@ function ConfirmChange({
   routes: OfferRoutes
   askTerms?: () => Promise<SaleTerms | undefined>
   onCancel: () => void
-  onDone: (name: string) => void
+  /** `atRenewal`: the day a change waiting for the renewal applies (a period paid in advance). */
+  onDone: (name: string, atRenewal?: string | null) => void
 }) {
   const { t } = usePlanWords()
   const [preview, setPreview] = useState<Preview | null>(null)
@@ -374,7 +375,7 @@ function ConfirmChange({
       }
       const ticked = asked || saleTerms || undefined
       const body = { plan_id: plan.id, terms: ticked, cgv: ticked?.cgv, dpa: ticked?.dpa, language: ticked?.language }
-      const data = await planHttp.post<{ url?: string; plan_name?: string }>(
+      const data = await planHttp.post<{ url?: string; plan_name?: string; status?: string; effective_on?: string | null }>(
         atPayment ? routes.checkout : routes.change,
         body,
       )
@@ -382,7 +383,7 @@ function ConfirmChange({
         leaveFor(data.url)
         return
       }
-      onDone(data?.plan_name ?? plan.name)
+      onDone(data?.plan_name ?? plan.name, data?.status === 'scheduled' ? data.effective_on : null)
     } catch (error) {
       setProblem(sentenceOf(error, t('unavailable')))
       setBusy(false)
@@ -425,7 +426,13 @@ function ConfirmChange({
           })}
         </p>
       )}
-      <p className="text-sm text-gray-700">{atPayment ? t('effectiveAtPayment') : t('effectiveNow')}</p>
+      <p className="text-sm text-gray-700">
+        {atPayment
+          ? t('effectiveAtPayment')
+          : preview?.effective === 'at_renewal' && preview.effective_date
+            ? t('effectiveAtRenewal', { day: day(preview.effective_date) })
+            : t('effectiveNow')}
+      </p>
       {preview?.next_billing_date && !atPayment && (
         <p className="text-xs text-gray-500">{t('nextBilling', { day: day(preview.next_billing_date) })}</p>
       )}

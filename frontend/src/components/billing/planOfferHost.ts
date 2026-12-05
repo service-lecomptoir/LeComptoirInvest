@@ -14,6 +14,12 @@ export function usePlanWords(): { t: (key: string, vars?: Record<string, unknown
   return { t: (key, vars) => String(t(`planChange.${key}`, vars ?? {})), language: INTL_TAGS[resolveLang(i18n.language)] }
 }
 
+/** The words under `billingTerm` (the payment term's card), in the reader's language. */
+export function useTermWords(): { t: (key: string, vars?: Record<string, unknown>) => string; language: string } {
+  const { t, i18n } = useTranslation()
+  return { t: (key, vars) => String(t(`billingTerm.${key}`, vars ?? {})), language: i18n.language }
+}
+
 export const planHttp = {
   get: async <T,>(url: string): Promise<T> => (await apiClient.get<T>(url, { skipErrorToast: true })).data,
   post: async <T,>(url: string, body: unknown): Promise<T> =>
