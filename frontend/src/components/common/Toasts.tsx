@@ -32,7 +32,7 @@ export function Toasts() {
                     const to = t.link!.to
                     dismiss(t.id)
                     // The router, read when needed: this host sits outside it (`App.tsx`).
-                    void import('@/router').then((m) => m.router.navigate(to))
+                    void import('@/browserRouter').then((m) => m.router.navigate(to))
                   }}
                   className="font-semibold underline underline-offset-2"
                 >

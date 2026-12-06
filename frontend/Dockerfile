@@ -18,5 +18,8 @@ RUN npm run build
 FROM nginx:1.25-alpine AS production
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx-spa.conf /etc/nginx/conf.d/default.conf
+# 🔴 THE CONFIGURATION IS CHECKED WHERE IT IS BUILT: a server block nginx refuses fails the
+# image, never the product (it serves the pre-rendered pages first, 5 Dec 2026).
+RUN nginx -t
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

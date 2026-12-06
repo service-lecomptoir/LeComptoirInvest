@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, useLocation, type RouteObject } from 'react-router-dom'
 import { Shell } from '@/components/layout/Shell'
 import { TermsGate } from '@/components/terms/TermsGate'
 import { useAuthStore } from '@/store/authStore'
@@ -28,7 +28,7 @@ import Funds from '@/pages/Funds'
 import Guide from '@/pages/Guide'
 
 /* eslint-disable react-refresh/only-export-components -- this file IS the route
-   table: it exports `router` beside the four guard components that only make
+   table: it exports `routes` beside the four guard components that only make
    sense next to it. Fast refresh reloads the whole tree on a change here anyway. */
 
 // 🔴 THE PROFILE IS ALSO THE DOOR OF THE FORCED CHANGE, and that is why there is
@@ -117,7 +117,11 @@ function InvestorOnly({ children }: { children: ReactElement }) {
   return seesWholeFund ? <Navigate to="/" replace /> : children
 }
 
-export const router = createBrowserRouter([
+/**
+ * The route table. The browser makes its router of it (`browserRouter.ts`); the build
+ * pre-renders the public pages with the same table (`src/prerender`).
+ */
+export const routes: RouteObject[] = [
   { path: '/login', element: <Login /> },
   // 🔴 PUBLIC, as on Le Comptoir Immo and RH: the catalogue plans and the sign-up, no
   // account needed. Outside `RequireAuth`, so a visitor is never sent to the sign-in first.
@@ -154,4 +158,4 @@ export const router = createBrowserRouter([
       },
     ],
   },
-])
+]

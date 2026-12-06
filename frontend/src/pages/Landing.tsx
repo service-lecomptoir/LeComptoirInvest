@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { usePublicPageAudience } from '@/lib/usePublicPageAudience'
+import { usePublicPageHead } from '@/lib/seo'
 import { ArrowRight, ArrowDownLeft, ArrowUpRight, Mail, Menu, Minus, Plus, Scale, X } from 'lucide-react'
-import i18n, { resolveLang, type LangCode } from '@/i18n'
+import type { PublicPlan } from '@/api'
 import { useContactEmail } from '@/lib/contact'
 import { GUIDE_SECTIONS, type GuideCard } from '@/lib/guide'
 import { LogoMark } from '@/components/common/Logo'
@@ -270,7 +271,16 @@ function Features() {
   )
 }
 
-function PricingSection({ chosen, open }: { chosen: string | null; open: (plan: string) => void }) {
+function PricingSection({
+  chosen,
+  open,
+  onPlans,
+}: {
+  chosen: string | null
+  open: (plan: string) => void
+  /** The plans shown, for the page's structured data. */
+  onPlans: (plans: PublicPlan[]) => void
+}) {
   const { t } = useTranslation()
   return (
     <section id="pricing" className="scroll-mt-16 py-20 sm:py-24">
@@ -279,7 +289,7 @@ function PricingSection({ chosen, open }: { chosen: string | null; open: (plan: 
           <h2 className="text-2xl font-bold text-brand-navy sm:text-3xl">{t('pricing.headline')}</h2>
           <p className="mt-3 text-gray-500">{t('pricing.lead')}</p>
         </div>
-        <PlanOffer chosen={chosen} setChosen={open} />
+        <PlanOffer chosen={chosen} setChosen={open} onPlans={onPlans} />
       </div>
     </section>
   )
@@ -357,75 +367,20 @@ function Footer() {
   )
 }
 
-/**
- * The tab title, the description and the FAQ as structured data, set while the page is
- * shown and taken back when it is left (the signed-in screens name their own tabs).
- *
- * ⚠️ `i18n.language` IS A DEPENDENCY: switching language retranslates the page, and the tab
- * and the description follow it.
- */
-function useLandingSeo(language: string) {
-  useEffect(() => {
-    const title = i18n.t('landing.seo.title')
-    const desc = i18n.t('landing.seo.desc')
-    const prevTitle = document.title
-    document.title = title
-
-    const created: HTMLElement[] = []
-    const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => {
-      let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
-      if (!el) {
-        el = document.createElement('meta')
-        el.setAttribute(attr, key)
-        document.head.appendChild(el)
-        created.push(el)
-      }
-      el.setAttribute('content', content)
-    }
-    upsertMeta('name', 'description', desc)
-    upsertMeta('property', 'og:title', title)
-    upsertMeta('property', 'og:description', desc)
-    upsertMeta('property', 'og:type', 'website')
-    upsertMeta('property', 'og:locale', OG_LOCALES[resolveLang(language)])
-    upsertMeta('property', 'og:site_name', 'Le Comptoir Invest')
-
-    const ld = document.createElement('script')
-    ld.type = 'application/ld+json'
-    ld.textContent = JSON.stringify([
-      {
-        '@context': 'https://schema.org',
-        '@type': 'SoftwareApplication',
-        name: 'Le Comptoir Invest',
-        applicationCategory: 'BusinessApplication',
-        operatingSystem: 'Web',
-        description: desc,
-      },
-      {
-        '@context': 'https://schema.org',
-        '@type': 'FAQPage',
-        mainEntity: FAQ_KEYS.map((k) => ({
-          '@type': 'Question',
-          name: i18n.t(`landing.faq.items.${k}.q`),
-          acceptedAnswer: { '@type': 'Answer', text: i18n.t(`landing.faq.items.${k}.a`) },
-        })),
-      },
-    ])
-    document.head.appendChild(ld)
-    created.push(ld)
-
-    return () => {
-      document.title = prevTitle
-      created.forEach((el) => el.remove())
-    }
-  }, [language])
-}
-
-/** The Open Graph locale of each language (`og:locale`). */
-const OG_LOCALES: Record<LangCode, string> = { fr: 'fr_FR', en: 'en_GB', es: 'es_LA', 'pt-BR': 'pt_BR' }
-
 export default function Landing() {
-  const { i18n: instance } = useTranslation()
-  useLandingSeo(instance.language || 'fr')
+  // The page's fiche (title, description, card, canonical, the application and its offers,
+  // the questions as structured data), in the reader's language: `lib/seo.ts`, the one
+  // writer of the head. The offers are the plans the pricing section shows, in euros (the
+  // console's prices, `usePlanPrice`), once it has read them.
+  const [plans, setPlans] = useState<PublicPlan[]>([])
+  const seo = useMemo(
+    () => ({
+      offers: plans.map((p) => ({ name: p.name, price: p.monthly_price, currency: 'EUR' })),
+      faqKeys: FAQ_KEYS,
+    }),
+    [plans],
+  )
+  usePublicPageHead('/', seo)
   usePublicPageAudience('/')
   // The sign-up form under the plans: a plan's id, « » for no plan yet, « quote » for a
   // quotation. Every « Créer mon compte » of the page opens it.
@@ -445,7 +400,7 @@ export default function Landing() {
         <Hero onSignup={() => open('')} />
         <HowItWorks />
         <Features />
-        <PricingSection chosen={chosen} open={open} />
+        <PricingSection chosen={chosen} open={open} onPlans={setPlans} />
         <Faq />
       </main>
       <Footer />

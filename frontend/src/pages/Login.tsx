@@ -16,6 +16,7 @@ import { readConsoleLink, withoutLink } from '@/lib/consoleLink'
 import { takeSessionNotice } from '@/lib/sessionNotice'
 import { useFieldCheck } from '@/lib/formCheck'
 import { TwoFactorStep } from '@/components/security/TwoFactorStep'
+import { usePrivatePage } from '@/lib/seo'
 
 export default function Login() {
   const { t, i18n } = useTranslation()
@@ -26,6 +27,8 @@ export default function Login() {
   useEffect(() => {
     document.title = `Le Comptoir Invest | ${t('login.title')}`
   }, [t, i18n.language])
+  // Not a public page: it says noindex to a search engine (`lib/seo.ts`).
+  usePrivatePage()
   const { login, adopt, isAuthenticated } = useAuthStore()
   const navigate = useNavigate()
   const location = useLocation()

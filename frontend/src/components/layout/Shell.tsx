@@ -14,6 +14,7 @@ import { UpdateBanner } from '@/components/layout/UpdateBanner'
 import { SubscriptionBanner } from '@/components/layout/SubscriptionBanner'
 import { UpcomingTermsBanner } from '@/components/terms/UpcomingTermsBanner'
 import { TwoFactorBanner } from '@/components/security/TwoFactorBanner'
+import { usePrivatePage } from '@/lib/seo'
 
 interface Item {
   to: string
@@ -213,6 +214,8 @@ export function Shell() {
         : (MENU_TITLES[location.pathname] ?? OFF_MENU_TITLES[location.pathname])
     document.title = key ? `Le Comptoir Invest | ${t(key)}` : 'Le Comptoir Invest'
   }, [location.pathname, seesWholeFund, t, i18n.language])
+  // The signed-in space is not public: it says noindex to a search engine (`lib/seo.ts`).
+  usePrivatePage()
 
   const aside = (
     <>

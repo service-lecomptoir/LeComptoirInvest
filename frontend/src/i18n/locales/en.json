@@ -1259,5 +1259,9 @@
     "saved": "Term saved: {{term}} from {{day}}.",
     "savedNow": "Term saved: {{term}}.",
     "unavailable": "The term cannot be changed right now: try again in a few minutes."
+  },
+  "seo": {
+    "pricing": "The plans of Le Comptoir Invest and their monthly price, by number of investors, and the creation of your account.",
+    "privacy": "How Le Comptoir Invest processes personal data, its sub-processors and the rights of each (GDPR), with the service's legal notice."
   }
 }

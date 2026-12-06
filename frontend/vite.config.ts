@@ -1,9 +1,11 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import { prerenderPublicPages } from './scripts/prerenderPlugin.mjs'
 
 export default defineConfig({
-  plugins: [react()],
+  // The public pages are pre-rendered once the bundle is written (scripts/prerenderPlugin.mjs).
+  plugins: [react(), prerenderPublicPages()],
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
   server: {
     // 5175, and the number is not free to change. Le Comptoir Immo already runs dev

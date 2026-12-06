@@ -1,0 +1,27 @@
+# Le Comptoir Invest: what a search engine may read (SEO decisions of 27 Nov 2026).
+# Indexed: the public pages of sitemap.xml. Every page below says noindex too.
+# Held against the router and its sign-in guard by
+# src/lib/publicPagesAreTheOnlyIndexedOnes.test.ts.
+User-agent: *
+# The server's API.
+Disallow: /api/
+# Signing in, and the password link (a token).
+Disallow: /login
+Disallow: /set-password/
+# The signed-in space.
+Disallow: /billing
+Disallow: /capital-calls
+Disallow: /distributions
+Disallow: /funds
+Disallow: /guide
+Disallow: /investors
+Disallow: /late-calls
+Disallow: /my-distributions
+Disallow: /performance
+Disallow: /profile
+Disallow: /projects
+Disallow: /statement
+Disallow: /subscriptions
+Disallow: /treasury
+
+Sitemap: https://invest.lecomptoir-services.com/sitemap.xml

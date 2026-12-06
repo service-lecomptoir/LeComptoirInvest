@@ -12,6 +12,7 @@ import { Notice } from '@/components/common/Primitives'
 import { Button, Input, Spinner } from '@/components/ui'
 import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/store/toast'
+import { usePrivatePage } from '@/lib/seo'
 
 /**
  * The page a password link opens: the holder CHOOSES their password, then is signed in.
@@ -41,6 +42,8 @@ export default function SetPassword() {
   useEffect(() => {
     document.title = `Le Comptoir Invest | ${title}`
   }, [title, i18n.language])
+  // Not a public page (a token): it says noindex to a search engine (`lib/seo.ts`).
+  usePrivatePage()
 
   useEffect(() => {
     authApi

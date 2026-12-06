@@ -37,7 +37,8 @@ function routes(): string[] {
 function titled(): string[] {
   const menu = [...shell.matchAll(/to:\s*'([^']+)'/g)].map((match) => match[1])
   const offMenu = [...shell.matchAll(/^\s*'(\/[^']*)':\s*'[a-z]/gm)].map((m) => m[1])
-  // The public doors, rendered outside the shell: each one names its own tab.
+  // The public doors, rendered outside the shell: each one names its own tab, by itself or
+  // with the rest of the fiche of a public page (`usePublicPageHead`, `lib/seo.ts`).
   const doors = {
     '/login': 'Login.tsx',
     '/pricing': 'Pricing.tsx',
@@ -45,7 +46,7 @@ function titled(): string[] {
     '/set-password/:token': 'SetPassword.tsx',
   }
   const selfTitled = Object.entries(doors)
-    .filter(([, file]) => readFileSync(join(SRC, 'pages', file), 'utf8').includes('document.title'))
+    .filter(([, file]) => /document\.title|usePublicPageHead\(/.test(readFileSync(join(SRC, 'pages', file), 'utf8')))
     .map(([path]) => path)
   return [...menu, ...offMenu, ...selfTitled]
 }

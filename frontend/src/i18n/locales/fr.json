@@ -1259,5 +1259,9 @@
     "saved": "Durée enregistrée : {{term}} à partir du {{day}}.",
     "savedNow": "Durée enregistrée : {{term}}.",
     "unavailable": "La durée ne peut pas être changée pour le moment : réessayez dans quelques minutes."
+  },
+  "seo": {
+    "pricing": "Les formules du Comptoir Invest et leur prix par mois, selon le nombre d'investisseurs, et la création de votre compte.",
+    "privacy": "Comment Le Comptoir Invest traite les données personnelles, ses sous-traitants et les droits de chacun (RGPD), avec les mentions légales du service."
   }
 }

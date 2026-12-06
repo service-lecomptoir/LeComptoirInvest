@@ -5,11 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#0D2F5C" />
+    <meta name="description" content="Pour les clubs, les fonds et les sociétés de gestion&#160;: le registre, les appels de fonds et les distributions de chaque véhicule, dans sa devise." />
     <title>Le Comptoir Invest</title>
-    <meta
-      name="description"
-      content="Pour les clubs, les fonds et les sociétés de gestion&#160;: le registre, les appels de fonds et les distributions de chaque véhicule, dans sa devise."
-    />
+    <!-- 🔴 EVERY ADDRESS SERVED THIS SHELL STAYS OUT OF THE SEARCH ENGINES: the sign-in, the
+         token links, the signed-in space. The public pages are served pre-rendered, with
+         their own fiche instead (src/lib/seo.ts, src/prerender). -->
+    <meta name="robots" content="noindex, nofollow" />
+    <!-- A pre-rendered page is hidden until the application decides to hydrate it (a French
+         visitor without a session) or to draw over it: the screen does not change for
+         anyone. A robot without JavaScript reads it, and a browser without it shows it. No
+         inline script here: the edge's Content-Security-Policy allows none on this product. -->
+    <style>#root[data-prerendered]{display:none}</style>
+    <noscript><style>#root[data-prerendered]{display:block}</style></noscript>
   </head>
   <body>
     <div id="root"></div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { usePublicPageAudience } from '@/lib/usePublicPageAudience'
+import { usePublicPageHead } from '@/lib/seo'
 import { useContactEmail } from '@/lib/contact'
 import { Check, LogIn } from 'lucide-react'
 import { publicApi, type PublicPlan } from '@/api'
@@ -34,15 +35,14 @@ import { planGridClass } from '@/lib/planGrid'
  * of the plan cards would be two places for the demo line or the quotation to drift apart.
  */
 export default function Pricing() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const signedIn = useAuthStore((s) => s.isAuthenticated)
   // A plan's id, « » for the form with no plan chosen yet, or « quote » for a quotation.
   const [chosen, setChosen] = useState<string | null>(null)
 
-  // ⚠️ OUTSIDE THE SHELL, like the sign-in page: it names its own tab.
-  useEffect(() => {
-    document.title = `Le Comptoir Invest | ${t('pricing.title')}`
-  }, [t, i18n.language])
+  // ⚠️ OUTSIDE THE SHELL, like the sign-in page: it names its own tab, with the rest of the
+  // fiche of a public page (`lib/seo.ts`).
+  usePublicPageHead('/pricing')
   usePublicPageAudience('/pricing')
 
   return (
@@ -98,9 +98,12 @@ export default function Pricing() {
 export function PlanOffer({
   chosen,
   setChosen,
+  onPlans,
 }: {
   chosen: string | null
   setChosen: (chosen: string) => void
+  /** The plans shown, once read: the landing's structured data names them as offers. */
+  onPlans?: (plans: PublicPlan[]) => void
 }) {
   const { t } = useTranslation()
   const planPrice = usePlanPrice()
@@ -113,9 +116,13 @@ export function PlanOffer({
   useEffect(() => {
     publicApi
       .plans()
-      .then(({ data }) => setPlans((Array.isArray(data) ? data : []).filter((plan) => !plan.sur_devis)))
+      .then(({ data }) => {
+        const shown = (Array.isArray(data) ? data : []).filter((plan) => !plan.sur_devis)
+        setPlans(shown)
+        onPlans?.(shown)
+      })
       .catch(() => setPlans([]))
-  }, [])
+  }, [onPlans])
 
   useEffect(() => {
     if (chosen !== null) form.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })

@@ -3,7 +3,9 @@ import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
 import { rememberArrival } from './lib/audience'
-import './i18n' // French by default, English hand-written beside it
+import i18n from './i18n' // French by default, the other catalogues beside it
+import { shouldHydrate } from './prerender/hydration'
+import { hasStoredSession } from './store/authStore'
 
 // Where this visit came from (a site, a campaign, a partner's link), read from the address
 // the application opened on and kept in memory only: the public pages carry it
@@ -21,8 +23,21 @@ window.addEventListener('vite:preloadError', () => {
   }
 })
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+// 🔴 A PUBLIC PAGE ARRIVES PRE-RENDERED (SEO, chantier A5 of 5 Dec 2026): its markup is in
+// `#root`, hidden until here (index.html). The French visitor without a session gets that
+// markup hydrated, the very tree the build rendered; anyone else, the application drawn on
+// an emptied root, as before. Either way the root is shown only once React holds it.
+const root = document.getElementById('root')!
+const tree = (
   <React.StrictMode>
     <App />
-  </React.StrictMode>,
+  </React.StrictMode>
 )
+const prerendered = root.getAttribute('data-prerendered')
+if (shouldHydrate(prerendered, window.location.pathname, i18n.resolvedLanguage, hasStoredSession())) {
+  ReactDOM.hydrateRoot(root, tree)
+} else {
+  root.replaceChildren()
+  ReactDOM.createRoot(root).render(tree)
+}
+root.removeAttribute('data-prerendered')

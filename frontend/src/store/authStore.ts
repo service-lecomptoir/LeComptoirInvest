@@ -61,9 +61,20 @@ const CLEARED = {
   subscriptionEnded: false,
 }
 
+/** Whether this browser holds a session to check (never on the build's server). */
+export function hasStoredSession(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(TOKEN_KEY) !== null
+  } catch {
+    return false
+  }
+}
+
 export const useAuthStore = create<AuthState>((set) => ({
   ...CLEARED,
-  isInitializing: true,
+  // 🔴 TRUE ONLY WITH A STORED SESSION: without one there is nothing to check, and the
+  // first render is the page itself, the one the build pre-renders (src/prerender).
+  isInitializing: hasStoredSession(),
 
   refreshMe: async () => {
     const { data } = await authApi.me()

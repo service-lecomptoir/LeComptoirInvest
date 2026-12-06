@@ -1259,5 +1259,9 @@
     "saved": "Periodicidad guardada: {{term}} a partir del {{day}}.",
     "savedNow": "Periodicidad guardada: {{term}}.",
     "unavailable": "La periodicidad no se puede cambiar por ahora: inténtelo de nuevo en unos minutos."
+  },
+  "seo": {
+    "pricing": "Los planes de Le Comptoir Invest y su precio mensual, según el número de inversores, y la creación de su cuenta.",
+    "privacy": "Cómo Le Comptoir Invest trata los datos personales, sus subencargados y los derechos de cada uno (RGPD), con el aviso legal del servicio."
   }
 }
