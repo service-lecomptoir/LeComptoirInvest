@@ -34,19 +34,25 @@ router = APIRouter(prefix="/public", tags=["public"])
 _BODY_MAX = 2048
 
 
-class AudienceHitIn(BaseModel):
-    """One public page seen, as the page's beacon sends it. The arrival (the referring
-    site's HOST, a campaign's `utm_*`, a partner's code) was read by the page from its own
-    address and kept in memory, never on the device. Alice cleans and labels it."""
+class ArrivalIn(BaseModel):
+    """Where a visitor came from, as the public page read it from its own address and kept
+    in memory, never on the device (`frontend/src/lib/audience.ts`): the referring site's
+    HOST, a campaign's `utm_*`, a partner's or a sponsor's code. Alice cleans and labels
+    it. Carried by each page seen (below) and by the sign-up form (`public.py`)."""
 
-    page: str = Field(..., max_length=120)
-    language: str | None = Field(None, max_length=8)
-    entry: bool = False
     referrer: str | None = Field(None, max_length=255)
     utm_source: str | None = Field(None, max_length=80)
     utm_medium: str | None = Field(None, max_length=80)
     utm_campaign: str | None = Field(None, max_length=80)
     ref: str | None = Field(None, max_length=80)
+
+
+class AudienceHitIn(ArrivalIn):
+    """One public page seen, as the page's beacon sends it, with the visit's arrival."""
+
+    page: str = Field(..., max_length=120)
+    language: str | None = Field(None, max_length=8)
+    entry: bool = False
 
 
 #: A visitor reads a handful of pages a minute; a robot hammering the door is refused.

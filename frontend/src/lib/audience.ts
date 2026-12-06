@@ -6,8 +6,8 @@
  * Nothing is written on, nor read from, the visitor's device for this: no cookie, no local
  * or session storage. The ARRIVAL (the referring site's host, the `utm_*` of a campaign, a
  * partner's or a sponsor's `?code=` / `?ref=`) is read once from the address the page opened
- * on and kept in memory; it is sent with each public page seen, never anywhere else, and it
- * dies with the tab.
+ * on and kept in memory; it is sent with each public page seen and with the sign-up form,
+ * never anywhere else, and it dies with the tab.
  *
  * A page seen goes to this product's own server (`POST /api/v1/public/audience`, the only
  * address the page may talk to), which relays it to Alice; Alice decides robots, devices,
@@ -79,6 +79,14 @@ export function rememberArrival(): void {
     utm_campaign: param(query, 'utm_campaign'),
     ref: linkCode(query),
   }
+}
+
+/** The arrival the sign-up form carries, or null when nothing may be measured (the
+ *  audience's funnel: which source brings subscribers, as on Le Comptoir Immo). */
+export function arrivalForSignUp(): Arrival | null {
+  if (measurementRefused()) return null
+  rememberArrival()
+  return arrival
 }
 
 /** Sends « this public page was seen », once per page shown. Never waits, never fails.

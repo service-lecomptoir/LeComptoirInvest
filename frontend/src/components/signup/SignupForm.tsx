@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AlertTriangle, CheckCircle2, Mail } from 'lucide-react'
 import { publicApi, type Country, type PublicPlan, type SignupOutcome } from '@/api'
 import { errorMessage } from '@/api/client'
+import { arrivalForSignUp } from '@/lib/audience'
 import { checkSirenSiret } from '@/lib/siret'
 import { fieldErrors, labelsInError, useFieldCheck, type Rule } from '@/lib/formCheck'
 import { offersRetry, outcomeTitleKey, outcomeTone } from '@/lib/signupOutcome'
@@ -173,6 +174,8 @@ export function SignupForm({
         ...draft,
         plan_id: quoted ? null : draft.plan_id || null,
         terms: termsGiven(termBoxes, withSale, ticked, language),
+        // Where the visitor first came from, for the console's funnel; null under Do Not Track.
+        acquisition: arrivalForSignUp(),
       })
       setOutcome(data)
     } catch (error: any) {

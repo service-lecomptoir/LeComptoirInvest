@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 from pydantic import BaseModel, EmailStr, Field
 
 from app.api.v1 import terms as terms_api
+from app.api.v1.audience import ArrivalIn, audience_refused
 from app.core import account_kind, audit
 from app.core.i18n import current_lang, french_colons, pick
 from app.core.landlord_kind_values import COMPANY, PERSON
@@ -104,6 +105,9 @@ class AccessRequest(BaseModel):
     country: str = Field(default="FR", max_length=60)
     #: The terms ticked. Alice refuses a sign-up that did not tick a published text.
     terms: SignupTerms | None = None
+    #: Where the person first came from (the audience's funnel, chantier A4 of 5 Dec 2026):
+    #: None when they asked not to be followed, the page then sends nothing.
+    acquisition: ArrivalIn | None = None
 
 
 #: The request left and the console did not answer in time: it may well be filed. Not
@@ -183,6 +187,7 @@ def lead_payload(
     *,
     ip: str | None = None,
     user_agent: str | None = None,
+    acquisition: dict | None = None,
 ) -> dict:
     """What the console receives: its own words for the notions it already knows.
 
@@ -193,7 +198,7 @@ def lead_payload(
     if data.message.strip():
         message = f"{message} {data.message.strip()}"
     quoted = data.profile == MANAGEMENT_COMPANY
-    return {
+    payload = {
         "terms": _terms_given(data, quoted, ip, user_agent),
         # 🔴 A SIGN-UP, SAID AS SUCH: the console then applies the common rule (names,
         # company number checked against the register, phone, whole address) -- the rule
@@ -220,6 +225,11 @@ def lead_payload(
         "region": data.region.strip() or None,
         "country": data.country.strip() or "FR",
     }
+    # Where the person came from, for the console's funnel (which source brings paying
+    # subscribers): only when it was measured, never under Do Not Track (the caller).
+    if acquisition is not None:
+        payload["acquisition"] = acquisition
+    return payload
 
 
 #: At most this many sign-ups a minute from one visitor: a form open to the internet is
@@ -352,6 +362,13 @@ async def access_request(
         data.company.strip(),
         ip=audit.client_address(request),
         user_agent=request.headers.get("user-agent"),
+        # 🔴 NOT UNDER DO NOT TRACK OR GLOBAL PRIVACY CONTROL: the page sends nothing
+        # then, and the server reads the rule again (`audience.py`).
+        acquisition=(
+            None
+            if data.acquisition is None or audience_refused(request)
+            else data.acquisition.model_dump()
+        ),
     )
     try:
         said = await alice_client.file_lead(payload)

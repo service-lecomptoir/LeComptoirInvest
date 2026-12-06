@@ -270,7 +270,7 @@ draws, it holds no rate (guard `test_no_rate_of_a_term_is_written_in_the_code`).
   for the renewal, a cheaper plan waiting for it, and « Changer de durée » for the
   subscriber. Nothing before Alice answered; no card for a plan without terms (free, on
   quotation), a demonstration account or an ended licence.
-- `POST C:/Program Files/Git/api/v1/billing/term` relays Alice's `billing/term` (the subscriber alone, journaled
+- `POST /api/v1/billing/term` relays Alice's `billing/term` (the subscriber alone, journaled
   `subscription.term_chosen`), on the contract of Immo's `POST /subscription/term`; her
   refusals (422 a term not offered, 409 a payment pending) said in the reader's language.
 - Plan change on a period paid in advance: a cheaper plan waits for the renewal; the

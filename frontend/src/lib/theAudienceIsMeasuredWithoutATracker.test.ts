@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { forgetArrivalForTests, measurePublicPage, measurementRefused, rememberArrival } from './audience'
+import { arrivalForSignUp, forgetArrivalForTests, measurePublicPage, measurementRefused, rememberArrival } from './audience'
 import hook from './usePublicPageAudience.ts?raw'
 import landing from '../pages/Landing.tsx?raw'
 import pricing from '../pages/Pricing.tsx?raw'
@@ -115,6 +115,33 @@ describe('a public page seen', () => {
     expect(landing).toContain("usePublicPageAudience('/')")
     expect(pricing).toContain("usePublicPageAudience('/pricing')")
     expect(privacy).toContain("usePublicPageAudience('/privacy')")
+  })
+})
+
+describe('the sign-up form', () => {
+  it('carries the arrival the visit opened with', () => {
+    open('https://product.example.org/?utm_source=salon&code=cabinet 42', 'https://www.qwant.com/')
+    expect(arrivalForSignUp()).toEqual({
+      referrer: 'www.qwant.com',
+      utm_source: 'salon',
+      utm_medium: null,
+      utm_campaign: null,
+      ref: 'CABINET42',
+    })
+    expect(writes).toEqual([])
+  })
+
+  it('carries nothing when the visitor asks not to be followed', () => {
+    open('https://product.example.org/?utm_source=salon', '', { doNotTrack: '1' })
+    expect(arrivalForSignUp()).toBeNull()
+    open('https://product.example.org/?utm_source=salon', '', { globalPrivacyControl: true })
+    expect(arrivalForSignUp()).toBeNull()
+  })
+
+  it('is what the sign-up sends to the server', () => {
+    const form = SOURCES['../components/signup/SignupForm.tsx']
+    expect(form).toContain("import { arrivalForSignUp } from '@/lib/audience'")
+    expect(form).toContain('acquisition: arrivalForSignUp(),')
   })
 })
 

@@ -385,3 +385,58 @@ async def test_a_confirmation_that_could_not_leave_is_said_as_the_console_says_i
     assert english["message"].startswith(
         "Your request is recorded, but the confirmation"
     )
+
+
+#: Where the visitor first came from, as the public page read it (`lib/audience.ts`).
+ARRIVAL = {
+    "referrer": "www.google.com",
+    "utm_source": "newsletter",
+    "utm_medium": "email",
+    "utm_campaign": "decembre",
+    "ref": "CABINET42",
+}
+
+
+async def test_the_sign_up_carries_where_the_visitor_came_from(client, console):
+    """The audience's funnel (chantier A4 of 5 Dec 2026, as on Le Comptoir Immo): the
+    sign-up carries the arrival the page measured, and Alice labels the source the new
+    subscriber came by."""
+    seen, answers = console
+    answers[LEADS] = httpx.Response(201, json={"status": "confirmation_sent"})
+    out = await client.post(
+        "/api/v1/public/access-request", json=_body(acquisition=ARRIVAL)
+    )
+    assert out.status_code == 201, out.text
+    assert (
+        json.loads([r for r in seen if r.url.path == LEADS][-1].content)["acquisition"]
+        == ARRIVAL
+    )
+
+
+@pytest.mark.parametrize("header", ["DNT", "Sec-GPC"])
+async def test_nothing_of_the_arrival_travels_under_do_not_track(
+    client, console, header
+):
+    """A browser asking not to be followed: the page sends nothing, and the server reads
+    the rule again, so the console never receives an arrival it should not have."""
+    seen, answers = console
+    answers[LEADS] = httpx.Response(201, json={"status": "confirmation_sent"})
+    out = await client.post(
+        "/api/v1/public/access-request",
+        json=_body(acquisition=ARRIVAL),
+        headers={header: "1"},
+    )
+    assert out.status_code == 201, out.text
+    assert "acquisition" not in json.loads(
+        [r for r in seen if r.url.path == LEADS][-1].content
+    )
+
+
+async def test_an_arrival_too_long_is_refused_before_the_console(client, console):
+    seen, _ = console
+    out = await client.post(
+        "/api/v1/public/access-request",
+        json=_body(acquisition={**ARRIVAL, "utm_campaign": "x" * 81}),
+    )
+    assert out.status_code == 422
+    assert [r for r in seen if r.url.path == LEADS] == []
