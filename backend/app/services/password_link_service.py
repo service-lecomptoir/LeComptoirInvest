@@ -29,6 +29,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from jose import ExpiredSignatureError, JWTError, jwt
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi.concurrency import run_in_threadpool
 
@@ -184,14 +185,28 @@ def _payload(token: str) -> dict:
     return payload
 
 
-async def resolve(db: AsyncSession, token: str) -> tuple[User, Purpose]:
-    """The account and purpose behind a link that is still good, or a PasswordLinkError."""
+async def resolve(
+    db: AsyncSession, token: str, *, lock: bool = False
+) -> tuple[User, Purpose]:
+    """The account and purpose behind a link that is still good, or a PasswordLinkError.
+    `lock` holds the account's row until the caller commits (`consume`)."""
     payload = _payload(token)
     try:
         user_id = uuid.UUID(str(payload.get("sub")))
     except ValueError as exc:
         raise PasswordLinkError("invalid") from exc
-    user = await db.get(User, user_id)
+    if lock:
+        # 🔴 ONE LINK, ONE PASSWORD, EVEN UNDER TWO SUBMISSIONS AT ONCE (single-use
+        # secrets, 6 Dec 2026, as Market and Séjour). The fingerprint was read, found
+        # good, then the password written: two submissions of the same link at once (a
+        # double click) both read the old fingerprint before either wrote, both set a
+        # password and both opened a session. The account's row is now held until the
+        # caller commits: the second submission waits, then reads the new fingerprint
+        # and is told the link is used.
+        await db.execute(select(User.id).where(User.id == user_id).with_for_update())
+        user = await db.get(User, user_id, populate_existing=True)
+    else:
+        user = await db.get(User, user_id)
     if user is None or not user.is_active:
         raise PasswordLinkError("invalid")
     if payload.get("fp") != fingerprint(user):
@@ -207,7 +222,7 @@ async def consume(db: AsyncSession, token: str, new_password: str) -> User:
     The account leaves the « handed-over password » state as well: the password is now the
     person's own, whatever door the account came through.
     """
-    user, _purpose = await resolve(db, token)
+    user, _purpose = await resolve(db, token, lock=True)
     user.hashed_password = await run_in_threadpool(hash_password, new_password)
     user.must_change_password = False
     user.last_login_at = datetime.now(UTC)

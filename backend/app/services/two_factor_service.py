@@ -142,6 +142,26 @@ async def _accept_step(db: AsyncSession, row: UserTwoFactor, step: int) -> bool:
     return True
 
 
+async def _spend_backup_codes(db: AsyncSession, row: UserTwoFactor, left: list) -> bool:
+    """Writes the codes `left` once one is used, ONLY if nobody spent one meanwhile: one
+    conditional UPDATE, as `_accept_step` (single-use secrets, 6 Dec 2026, as Market and
+    Séjour). Read then written, the same backup code sent twice at once was accepted
+    twice, two sessions for one code."""
+    result = await db.execute(
+        update(UserTwoFactor)
+        .where(
+            UserTwoFactor.id == row.id,
+            UserTwoFactor.backup_codes_hashed == row.backup_codes_hashed,
+        )
+        .values(backup_codes_hashed=left)
+        .execution_options(synchronize_session=False)
+    )
+    if getattr(result, "rowcount", 0) != 1:
+        return False
+    set_committed_value(row, "backup_codes_hashed", left)
+    return True
+
+
 async def _check_code(db: AsyncSession, row: UserTwoFactor, code: str | None) -> bool:
     secret = crypto.decrypt(row.secret_encrypted)
     if not secret:
@@ -182,10 +202,9 @@ async def verify_second_step(
         left = two_factor.consume_backup_code(
             row.backup_codes_hashed, backup_code, [_pepper()]
         )
-        if left is None:
+        if left is None or not await _spend_backup_codes(db, row, left):
             await _journal(db, FAILED, user, {"method": "backup_code"})
             return False
-        row.backup_codes_hashed = left
         await _journal(db, BACKUP_CODE_USED, user, {"remaining": len(left)})
         return True
     if await _check_code(db, row, code):
