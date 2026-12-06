@@ -41,6 +41,9 @@ export default function Distributions() {
   const [waterfall, setWaterfall] = useState<Waterfall | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // The decision this proposal becomes, named once: sent twice (a second click, a replayed
+  // request), the server writes it once and answers the rows it wrote.
+  const [decisionKey, setDecisionKey] = useState<string | null>(null)
   const [history, setHistory] = useState<Distribution[] | null>(null)
   const [paying, setPaying] = useState<Distribution | null>(null)
 
@@ -57,6 +60,7 @@ export default function Distributions() {
         currency, amount, as_of: asOf, repay_capital: repayCapital,
       })
       setWaterfall(data)
+      setDecisionKey(crypto.randomUUID())
     } catch (err) {
       setWaterfall(null)
       setRefusal(errorMessage(err))
@@ -71,6 +75,7 @@ export default function Distributions() {
     try {
       await distributionsApi.decide({
         currency, amount, as_of: asOf, repay_capital: repayCapital, decided_on: today,
+        decision_key: decisionKey,
       })
       toast.success(t('distributions.decided'))
       setWaterfall(null)

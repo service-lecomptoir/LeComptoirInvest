@@ -282,6 +282,13 @@ class Distribution(Base, TimestampMixin):
     withholding_amount: Mapped[Decimal] = mapped_column(
         Numeric(18, 4), nullable=False, default=Decimal("0")
     )
+    #: The decision this row belongs to, named by the screen once per proposal: the same
+    #: decision sent twice (a second click, a replayed request) finds its rows instead of
+    #: writing them again (17 Nov loop, measured on 6 Dec 2026). NULL for a decision that
+    #: named none, and for every row written before.
+    decision_key: Mapped[uuid.UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), nullable=True, index=True
+    )
 
     @property
     def gross_amount(self) -> Decimal:

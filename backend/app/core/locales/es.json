@@ -236,5 +236,8 @@
   "{0} prêt(s) dont le montant dû n'est pas calculable : la dette à déduire de l'actif net n'a pas de valeur connue.": "{0} préstamo(s) cuyo monto adeudado no se puede calcular: la deuda a deducir del activo neto no tiene un valor conocido.",
   "Le compte de votre société de gestion est introuvable : la langue de ses courriers ne peut pas être enregistrée.": "No se encuentra la cuenta de su sociedad gestora: no se puede guardar el idioma de sus cartas.",
   "Cette durée de paiement n'est pas proposée.": "Esta periodicidad de pago no se ofrece.",
-  "Réglez d'abord le paiement en attente, puis changez de durée.": "Regularice primero el pago pendiente y luego cambie la periodicidad."
+  "Réglez d'abord le paiement en attente, puis changez de durée.": "Regularice primero el pago pendiente y luego cambie la periodicidad.",
+  "Une retenue à la source ne peut pas être négative.": "Una retención en origen no puede ser negativa.",
+  "Une retenue à la source vise une souscription à qui cette distribution ne verse rien.": "Una retención en origen se refiere a una suscripción a la que esta distribución no paga nada.",
+  "Une retenue à la source dépasse le revenu que cette distribution verse à la souscription.": "Una retención en origen supera el rendimiento que esta distribución paga a la suscripción."
 }

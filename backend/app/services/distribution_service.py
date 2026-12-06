@@ -559,12 +559,80 @@ async def propose(
     )
 
 
+class WithholdingError(ValueError):
+    """A withholding the decision cannot carry: refused before anything is written."""
+
+
+def refuse_unless_withholding_fits(
+    waterfall: Waterfall, withholding: dict[uuid.UUID, Decimal]
+) -> None:
+    """Tax withheld at source is a part of the INCOME this decision pays the subscription
+    (the statement reads income less withholding): never negative, never above that
+    income, never on a subscription the decision pays nothing (17 Nov loop, measured on 6
+    Dec 2026: each was written as sent)."""
+    income = {share.subscription_id: share.income_amount for share in waterfall.shares}
+    for subscription_id, amount in withholding.items():
+        if amount < 0:
+            raise WithholdingError(
+                pick(
+                    "Une retenue à la source ne peut pas être négative.",
+                    "A withholding at source cannot be negative.",
+                )
+            )
+        if subscription_id not in income:
+            raise WithholdingError(
+                pick(
+                    "Une retenue à la source vise une souscription à qui cette distribution ne verse rien.",
+                    "A withholding at source names a subscription this distribution pays nothing.",
+                )
+            )
+        if amount > income[subscription_id]:
+            raise WithholdingError(
+                pick(
+                    "Une retenue à la source dépasse le revenu que cette distribution verse à la souscription.",
+                    "A withholding at source exceeds the income this distribution pays the subscription.",
+                )
+            )
+
+
+async def lock_scope(
+    db: AsyncSession, currency: str, fund_id: uuid.UUID | None = None
+) -> None:
+    """Hold the subscriptions a decision splits over until the transaction ends: two
+    decisions on the same vehicle and currency wait for each other, and the second one
+    reads what the first one wrote (17 Nov loop, measured on 6 Dec 2026)."""
+    await db.execute(
+        select(Subscription.id)
+        .where(
+            Subscription.currency == currency,
+            Subscription.fund_id.is_(fund_id)
+            if fund_id is None
+            else Subscription.fund_id == fund_id,
+        )
+        .with_for_update()
+    )
+
+
+async def decided_as(db: AsyncSession, decision_key: uuid.UUID) -> list[Distribution]:
+    """The rows a decision already wrote under this key (none for a new decision)."""
+    return list(
+        (
+            await db.execute(
+                select(Distribution).where(Distribution.decision_key == decision_key)
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+
 async def record(
     db: AsyncSession,
     waterfall: Waterfall,
     *,
     decided_on: date,
     withholding: dict[uuid.UUID, Decimal] | None = None,
+    decision_key: uuid.UUID | None = None,
 ) -> list[Distribution]:
     """Turn a proposal into decided distributions. DECIDED, never paid.
 
@@ -576,6 +644,7 @@ async def record(
     if waterfall.unknown:
         raise ValueError(waterfall.blocked_reason or "Proposition incalculable.")
     withheld = withholding or {}
+    refuse_unless_withholding_fits(waterfall, withheld)
     created: list[Distribution] = []
     for share in waterfall.shares:
         distribution = Distribution(
@@ -585,6 +654,7 @@ async def record(
             currency=share.currency,
             decided_on=decided_on,
             withholding_amount=withheld.get(share.subscription_id, Decimal("0")),
+            decision_key=decision_key,
         )
         db.add(distribution)
         created.append(distribution)
@@ -688,8 +758,12 @@ async def owed_to_lenders(
 __all__ = [
     "Share",
     "Waterfall",
+    "WithholdingError",
+    "decided_as",
+    "lock_scope",
     "owed_to_lenders",
     "pay",
     "propose",
     "record",
+    "refuse_unless_withholding_fits",
 ]

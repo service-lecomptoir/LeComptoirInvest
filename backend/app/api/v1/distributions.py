@@ -135,6 +135,8 @@ class DecideIn(ProposeIn):
     #: depends on the investor's country and on treaties, and a wrong default is a real
     #: amount taken from somebody.
     withholding: dict[uuid.UUID, Decimal] = {}
+    #: The decision, named by the screen once per proposal: sent twice, it is written once.
+    decision_key: uuid.UUID | None = None
 
 
 @router.post("/distributions", status_code=status.HTTP_201_CREATED)
@@ -156,6 +158,18 @@ async def decide(
         await mine_or_404(
             db, Fund, data.fund_id, pick("Fonds introuvable.", "Fund not found.")
         )
+    # 🔴 ONE DECISION, ONE WRITE (17 Nov loop, measured on 6 Dec 2026). Two decisions on
+    # the same vehicle wait for each other; the same decision sent again (a second click,
+    # a replayed request) answers the rows it already wrote.
+    await distribution_service.lock_scope(db, data.currency.upper(), data.fund_id)
+    if data.decision_key is not None:
+        already = await distribution_service.decided_as(db, data.decision_key)
+        if already:
+            return {
+                "decided": len(already),
+                "ids": [str(d.id) for d in already],
+                "blocked_reason": None,
+            }
     waterfall = await distribution_service.propose(
         db,
         currency=data.currency.upper(),
@@ -173,9 +187,16 @@ async def decide(
                 "This split distributes nothing.",
             ),
         )
-    created = await distribution_service.record(
-        db, waterfall, decided_on=data.decided_on, withholding=data.withholding
-    )
+    try:
+        created = await distribution_service.record(
+            db,
+            waterfall,
+            decided_on=data.decided_on,
+            withholding=data.withholding,
+            decision_key=data.decision_key,
+        )
+    except distribution_service.WithholdingError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     return {
         "decided": len(created),
         "ids": [str(d.id) for d in created],
