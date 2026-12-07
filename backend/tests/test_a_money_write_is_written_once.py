@@ -167,6 +167,26 @@ async def committed(maker):
     yield ids
     async with maker() as session:
         params = {k: v for k, v in ids.items()}
+        # The journal lines of every row written, the race's own included: another test
+        # reads the journal of a whole table.
+        written = (
+            await session.execute(
+                text(
+                    "SELECT id::text FROM deployments WHERE project_id = :project "
+                    "UNION ALL SELECT id::text FROM project_returns "
+                    "WHERE project_id = :project "
+                    "UNION ALL SELECT id::text FROM subscriptions "
+                    "WHERE investor_id = :investor "
+                    "UNION ALL SELECT id::text FROM subscription_conversions "
+                    "WHERE from_subscription_id = :loan"
+                ),
+                params,
+            )
+        ).scalars()
+        await session.execute(
+            text("DELETE FROM audit_logs WHERE entity_id = ANY(:ids)"),
+            {"ids": [*written, *(str(v) for v in ids.values())]},
+        )
         for statement in (
             "DELETE FROM distributions WHERE id = :distribution",
             "DELETE FROM deployments WHERE project_id = :project",
