@@ -441,20 +441,70 @@ async def test_the_console_s_sign_in_link_leads_to_the_code_step(client, db):
     assert refused.status_code == 401
 
 
-async def test_without_the_factor_the_console_s_link_is_a_session(client, db):
+async def test_without_the_factor_the_console_s_link_is_a_single_use_code(client, db):
+    """Without the factor, the link carries a five-minute code in the fragment, exchanged
+    ONCE for the session (7 Dec 2026). Measured before: `/login?token=<session>`, twelve
+    hours in the query, replayed five times out of five, no line in the journal."""
     manager = await _account(db)
     answer = await client.post(
         f"/internal/managers/{manager.id}/login-link",
         headers={"X-Internal-Key": KEY},
     )
-    assert answer.status_code == 200, answer.text
+    assert answer.status_code in (200, 201), answer.text
     body = answer.json()
     assert body["two_factor_required"] is False
-    assert body["url"] == f"/login?token={body['token']}"
-    assert jwt.get_unverified_claims(body["token"])["type"] == "access"
+    assert "token" not in body, "no session leaves with the link"
+    assert "?" not in body["url"], "nothing of the link travels in the query"
+    code = body["url"].removeprefix("/login#console_link=")
+    claims = jwt.get_unverified_claims(code)
+    assert claims["type"] == "console_link"
+    assert 0 < claims["exp"] - datetime.now(UTC).timestamp() <= 5 * 60
+    # The code opens nothing on its own...
     assert (
-        await client.get("/api/v1/auth/me", headers=_bearer(body["token"]))
+        await client.get("/api/v1/auth/me", headers=_bearer(code))
+    ).status_code == 401
+    # ...is exchanged once for the session...
+    opened = await client.post("/api/v1/auth/console-link", json={"token": code})
+    assert opened.status_code == 200, opened.text
+    session = opened.json()["access_token"]
+    assert jwt.get_unverified_claims(session)["type"] == "access"
+    assert (
+        await client.get("/api/v1/auth/me", headers=_bearer(session))
     ).status_code == 200
+    # ...and never twice.
+    replayed = await client.post("/api/v1/auth/console-link", json={"token": code})
+    assert replayed.status_code == 401
+    assert not replayed.json().get("access_token")
+    # A session or a forged string is no code.
+    for other in (session, "pas-un-jeton"):
+        refused = await client.post("/api/v1/auth/console-link", json={"token": other})
+        assert refused.status_code == 401
+    # The issue and the use are in the journal.
+    actions = list(
+        (
+            await db.execute(
+                select(AuditLog.action).where(AuditLog.entity_id == str(manager.id))
+            )
+        ).scalars()
+    )
+    assert "console_link.issued" in actions
+    assert "console_link.used" in actions
+
+
+async def test_a_factor_switched_on_after_the_console_s_link_asks_for_the_code(
+    client, db
+):
+    manager = await _account(db)
+    answer = await client.post(
+        f"/internal/managers/{manager.id}/login-link",
+        headers={"X-Internal-Key": KEY},
+    )
+    code = answer.json()["url"].removeprefix("/login#console_link=")
+    await _enrol(client, manager)
+    opened = await client.post("/api/v1/auth/console-link", json={"token": code})
+    assert opened.status_code == 200, opened.text
+    assert opened.json()["two_factor_required"] is True
+    assert not opened.json().get("access_token")
 
 
 def test_no_route_removes_somebody_else_s_factor():

@@ -28,7 +28,8 @@ from fastapi.concurrency import run_in_threadpool
 from app.config import get_settings
 from app.core import account_kind, audit, firm_scope
 from app.core.security import (
-    create_access_token,
+    CONSOLE_LINK_MINUTES,
+    create_console_link_token,
     create_two_factor_pending_token,
     hash_password,
     same_secret,
@@ -727,6 +728,12 @@ async def login_link(
     console's administrator proved their own phone, not the holder's. The token travels in
     the FRAGMENT, which no browser sends to a server and no access log writes (as Le
     Comptoir Market's single sign-on).
+
+    🔴 WITHOUT IT, A CODE, NOT A SESSION (7 Dec 2026). The link was `/login?token=<session>`:
+    twelve hours of the account in the query (access logs, history, `Referer`), replayable
+    at will, and in no journal. It is now `/login#console_link=<code>`: five minutes, in the
+    fragment, exchanged ONCE for the session at `/auth/console-link`. The issue is written
+    in the journal here, the use there.
     """
     user = await _managed(db, manager_id)
     if not user.is_active:
@@ -737,18 +744,27 @@ async def login_link(
                 "This account is blocked: a sign-in link would work around the block.",
             ),
         )
-    if await two_factor_service.is_enabled(db, user):
+    two_factor = await two_factor_service.is_enabled(db, user)
+    await audit.record(
+        db,
+        "console_link.issued",
+        entity_type="user",
+        entity_id=user.id,
+        details={"email": user.email, "two_factor": two_factor},
+    )
+    await db.commit()
+    if two_factor:
         pending = create_two_factor_pending_token(str(user.id))
         return {
             "two_factor_required": True,
             "two_factor_token": pending,
             "url": f"/login#two_factor={pending}",
         }
-    token = create_access_token(str(user.id), user.role)
+    code = create_console_link_token(str(user.id))
     return {
-        "token": token,
         "two_factor_required": False,
-        "url": f"/login?token={token}",
+        "expires_in": CONSOLE_LINK_MINUTES * 60,
+        "url": f"/login#console_link={code}",
     }
 
 

@@ -112,3 +112,39 @@ def read_two_factor_pending_token(token: str) -> str | None:
         return None
     subject = claims.get("sub")
     return str(subject) if subject else None
+
+
+# ── The console's sign-in link: a code exchanged once for a session ─────────────────
+
+#: 🔴 THE LINK CARRIES A CODE, NEVER A SESSION (7 Dec 2026). It used to be
+#: `/login?token=<session>`: twelve hours of the account in the query of an address (access
+#: logs, the browser's history, the `Referer` of the page's first requests), good for as many
+#: sign-ins as it was replayed. The code lives five minutes, travels in the fragment, opens
+#: nothing at any door (`opens_a_session` refuses its type) and is exchanged once at
+#: `/auth/console-link`, which spends its `sid` (`session_service.spend_once`).
+CONSOLE_LINK_TOKEN_TYPE = "console_link"
+CONSOLE_LINK_MINUTES = 5
+
+
+def create_console_link_token(subject: str) -> str:
+    expire = datetime.now(UTC) + timedelta(minutes=CONSOLE_LINK_MINUTES)
+    return jwt.encode(
+        {
+            "sub": subject,
+            "exp": expire,
+            "sid": uuid.uuid4().hex,
+            "type": CONSOLE_LINK_TOKEN_TYPE,
+        },
+        get_settings().SECRET_KEY,
+        algorithm=_ALGORITHM,
+    )
+
+
+def read_console_link_token(token: str) -> dict | None:
+    """The claims of a console link's code, or None (expired, forged, another type)."""
+    claims = read_access_token(token)
+    if not claims or claims.get("type") != CONSOLE_LINK_TOKEN_TYPE:
+        return None
+    if not claims.get("sub") or not claims.get("sid") or not claims.get("exp"):
+        return None
+    return claims

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { authApi } from '@/api'
 import { TOKEN_KEY } from '@/api/client'
+import { exchangeOnce } from '@/lib/consoleLink'
 import type { TwoFactorProof } from '@/types'
 
 /**
@@ -44,6 +45,9 @@ interface AuthState {
   loginTwoFactor: (twoFactorToken: string, proof: TwoFactorProof) => Promise<void>
   /** Open the session a password link just earned (the token the server answered). */
   adopt: (token: string) => Promise<void>
+  /** The console's sign-in link (`lib/consoleLink`): its code, exchanged once for the
+   *  session; with the holder's factor on, the token of the code step (as `login`). */
+  openConsoleLink: (code: string) => Promise<{ twoFactorToken: string } | null>
   logout: () => void
   initialize: () => Promise<void>
   refreshMe: () => Promise<void>
@@ -131,6 +135,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   loginTwoFactor: async (twoFactorToken, proof) => {
     const { data } = await authApi.loginTwoFactor(twoFactorToken, proof)
     await useAuthStore.getState().adopt(data.access_token ?? '')
+  },
+
+  openConsoleLink: async (code) => {
+    const data = await exchangeOnce(code, async (c) => (await authApi.consoleLink(c)).data)
+    if (data.two_factor_required && data.two_factor_token) return { twoFactorToken: data.two_factor_token }
+    await useAuthStore.getState().adopt(data.access_token ?? '')
+    return null
   },
 
   adopt: async (token) => {

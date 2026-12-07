@@ -171,3 +171,33 @@ async def test_a_password_link_submitted_twice_at_once_sets_one_password(
     )
 
     assert sorted(outcomes) == ["set", "used"]
+
+
+async def test_a_console_link_exchanged_twice_at_once_opens_one_session(maker, account):
+    """The console's sign-in link (7 Dec 2026): its code is spent by one conditional
+    write; the second request waits on the row the first one writes, then is refused."""
+    import asyncio as _asyncio
+
+    from sqlalchemy import text as _text
+
+    from app.core.security import create_console_link_token, read_console_link_token
+    from app.models.user import RevokedSession
+    from app.services import session_service
+
+    claims = read_console_link_token(create_console_link_token(str(account)))
+    try:
+        async with maker() as first, maker() as second:
+            one = await session_service.spend_once(first, claims)
+            late = _asyncio.ensure_future(session_service.spend_once(second, claims))
+            await _asyncio.sleep(0.5)
+            await first.commit()
+            other = await late
+            await second.commit()
+        assert sorted([one, other]) == [False, True]
+    finally:
+        async with maker() as s:
+            await s.execute(
+                _text(f"DELETE FROM {RevokedSession.__tablename__} WHERE sid = :s"),
+                {"s": claims["sid"]},
+            )
+            await s.commit()

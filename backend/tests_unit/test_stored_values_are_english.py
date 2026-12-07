@@ -135,6 +135,7 @@ APPROVED: dict[str, str] = {
     # core's, `core/two_factor.py`, the same in every product).
     "ACCESS_TOKEN_TYPE": "access",
     "PENDING_TOKEN_TYPE": "two_factor_pending",
+    "CONSOLE_LINK_TOKEN_TYPE": "console_link",
     # ⚠️ ALICE'S WORDS FOR THE THREE DOCUMENTS AND FOR « EVERY KIND OF ACCOUNT » (2 Oct
     # 2026), which reach no column here: this product keeps nothing of the terms. They
     # travel on the contract with the console, which spells them so for every product,

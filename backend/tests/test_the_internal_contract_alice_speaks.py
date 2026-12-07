@@ -433,7 +433,9 @@ class TestALoginLinkNeverBypassesABlock:
         r = await client.post(
             f"/internal/managers/{user.id}/login-link", headers=auth()
         )
-        assert r.status_code == 200 and r.json()["token"]
+        assert r.status_code == 200
+        assert r.json()["url"].startswith("/login#console_link=")
+        assert "token" not in r.json()
 
 
 class TestBillingIdentityAnswersForFormerCustomersToo:

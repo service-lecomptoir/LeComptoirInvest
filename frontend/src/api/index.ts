@@ -15,6 +15,9 @@ export const authApi = {
   loginTwoFactor: (twoFactorToken: string, proof: TwoFactorProof) =>
     apiClient.post<LoginAnswer>('/auth/login/two-factor',
       { two_factor_token: twoFactorToken, ...proof }, { skipErrorToast: true }),
+  // The console's sign-in link: its code, exchanged once for the session (7 Dec 2026).
+  consoleLink: (token: string) =>
+    apiClient.post<LoginAnswer>('/auth/console-link', { token }, { skipErrorToast: true }),
   // A reload keeps only the token: the application asks again WHO it serves rather
   // than trusting a role copied into local storage, which a user can edit and which
   // stays frozen after a change decided elsewhere.

@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from sqlalchemy import delete
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import RevokedSession
@@ -39,3 +40,24 @@ async def close(db: AsyncSession, claims: dict | None) -> bool:
             )
         )
     return True
+
+
+async def spend_once(db: AsyncSession, claims: dict) -> bool:
+    """Spends a single-use code (the console's sign-in link): True for the one request
+    that spends it, False for any other, before or at the same moment.
+
+    🔴 ONE CONDITIONAL WRITE (the pattern of 6 Dec 2026): the code's `sid` is written in the
+    ledger of closed sign-ins, `ON CONFLICT DO NOTHING`. A second request carrying the same
+    code waits on the row the first one writes, then writes nothing and is refused; a
+    replay later finds the row. The row lives until the code's own expiry, purged with the
+    others at each sign-out."""
+    sid = claims.get("sid")
+    if not sid or not claims.get("exp"):
+        return False
+    spent = await db.execute(
+        insert(RevokedSession)
+        .values(sid=sid, expires_at=datetime.fromtimestamp(claims["exp"], UTC))
+        .on_conflict_do_nothing(index_elements=[RevokedSession.sid])
+        .returning(RevokedSession.sid)
+    )
+    return spent.scalar_one_or_none() is not None

@@ -17,6 +17,7 @@ from app.core.security import (
     create_two_factor_pending_token,
     hash_password,
     read_access_token,
+    read_console_link_token,
     verify_password,
 )
 from app.database import SESSION
@@ -246,6 +247,54 @@ async def password_link_consume(
     if await two_factor_service.is_enabled(db, user):
         return second_step(user)
     return signed_in(user, must_change_password=False)
+
+
+class ConsoleLinkIn(BaseModel):
+    token: str = Field(min_length=1)
+
+
+@router.post("/console-link", response_model=LoginOut)
+async def console_link_consume(data: ConsoleLinkIn, db: AsyncSession = SESSION):
+    """The console's sign-in link (`internal_admin.login_link`): its code, read from the
+    fragment of the address by the sign-in page, is exchanged here ONCE for the session.
+
+    🔴 SPENT BEFORE ANYTHING ELSE, AND THE SPENDING IS KEPT (7 Dec 2026): a replayed code
+    (found in a history, forwarded), or a second request carrying it at the same moment, is
+    refused; a code spent on an account blocked since stays spent. The use is written in
+    the journal. A factor switched on since the link was issued is asked for, as at the
+    password."""
+    refused = HTTPException(
+        status.HTTP_401_UNAUTHORIZED,
+        pick(
+            "Ce lien de connexion a expiré ou a déjà servi.",
+            "This sign-in link has expired or has already been used.",
+        ),
+    )
+    claims = read_console_link_token(data.token)
+    if claims is None:
+        raise refused
+    spent = await session_service.spend_once(db, claims)
+    await db.commit()
+    if not spent:
+        raise refused
+    try:
+        user = await db.get(User, uuid.UUID(claims["sub"]))
+    except ValueError:
+        user = None
+    if user is None or not user.is_active:
+        raise refused
+    await licence_state.gate(user)
+    audit.identify(user_id=user.id, user_email=user.email)
+    await audit.record(
+        db,
+        "console_link.used",
+        entity_type="user",
+        entity_id=user.id,
+        details={"email": user.email},
+    )
+    if await two_factor_service.is_enabled(db, user):
+        return second_step(user)
+    return signed_in(user)
 
 
 class MeOut(BaseModel):

@@ -29,15 +29,16 @@ export default function Login() {
   }, [t, i18n.language])
   // Not a public page: it says noindex to a search engine (`lib/seo.ts`).
   usePrivatePage()
-  const { login, adopt, isAuthenticated } = useAuthStore()
+  const { login, openConsoleLink, isAuthenticated } = useAuthStore()
   const navigate = useNavigate()
   const location = useLocation()
   // Where the reader was sent away from, if it is a path of this site (`lib/nextPath`).
   const [params] = useSearchParams()
   const next = safeNext(params.get('next')) ?? '/'
-  // 🔴 THE CONSOLE'S SIGN-IN LINK (`lib/consoleLink`), read once at the opening: a session,
-  // or the code step when the holder's second factor is on.
-  const [link] = useState(() => readConsoleLink(location.search, location.hash))
+  // 🔴 THE CONSOLE'S SIGN-IN LINK (`lib/consoleLink`), read once at the opening, from the
+  // fragment: a code exchanged once for the session (7 Dec 2026), or the code step when the
+  // holder's second factor is on.
+  const [link] = useState(() => readConsoleLink(location.hash))
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   // Why the last session closed, when the server said (a suspended firm, an ended
@@ -62,23 +63,33 @@ export default function Login() {
   )
 
   useEffect(() => {
-    if (!link.session && !link.twoFactor) return
+    if (!link.code && !link.twoFactor) return
     // Nothing of the link stays in the address bar, where a reload would replay it.
     navigate({ pathname: '/login', search: withoutLink(location.search) }, { replace: true, state: location.state })
-    if (!link.session) return
-    adopt(link.session)
-      .then(() => navigate(next, { replace: true }))
+    if (!link.code) return
+    let gone = false
+    openConsoleLink(link.code)
+      .then((step) => {
+        if (gone) return
+        // The holder's factor was switched on since the link left: the code is asked.
+        if (step) setTwoFactorToken(step.twoFactorToken)
+        else navigate(next, { replace: true })
+      })
       .catch(() => {
+        if (gone) return
         // A refused link leaves nothing behind: the next visit starts signed out.
         localStorage.removeItem(TOKEN_KEY)
         setError(t('login.errors.linkInvalid'))
       })
+    return () => {
+      gone = true
+    }
     // Once per link: a change of language must not replay it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [link])
 
   // A link opens ITS account, even over a session already open in this browser.
-  if (isAuthenticated && !link.session && !link.twoFactor) return <Navigate to={next} replace />
+  if (isAuthenticated && !link.code && !link.twoFactor) return <Navigate to={next} replace />
 
   const secured = window.location.protocol === 'https:'
 
