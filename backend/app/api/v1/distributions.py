@@ -252,6 +252,10 @@ async def pay(
         distribution_id,
         pick("Distribution introuvable.", "Distribution not found."),
     )
+    # 🔴 HELD, THEN READ (17 Nov loop, measured on 7 Dec 2026): two transfers attached at
+    # once to one distribution both read it unpaid and both answered « paid ». The second
+    # now waits and reads it paid.
+    await db.refresh(distribution, with_for_update=True)
     movement = await mine_or_404(
         db,
         BankMovement,

@@ -269,6 +269,9 @@ function NewCall({ onDone }: { onDone: () => void }) {
   const [amount, setAmount] = useState('')
   const [dueOn, setDueOn] = useState('')
   const [busy, setBusy] = useState(false)
+  // The request this form sends, named once: sent twice (a second click before the screen
+  // redraws, a replayed request), the server writes it once and answers the row it wrote.
+  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID())
   const today = todayIso()
   const { errors, check } = useFieldCheck()
 
@@ -287,7 +290,9 @@ function NewCall({ onDone }: { onDone: () => void }) {
         amount,
         called_on: today,
         due_on: dueOn,
+        request_key: requestKey,
       })
+      setRequestKey(crypto.randomUUID())
       toast.success(t('treasury.callIssued'))
       setOpen(false)
       setSubscriptionId('')
@@ -355,6 +360,9 @@ function AttributionForm({
   const [amount, setAmount] = useState(movement.amount)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
+  // The request this form sends, named once: sent twice (a second click before the screen
+  // redraws, a replayed request), the server writes it once and answers the row it wrote.
+  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID())
   const { errors, check } = useFieldCheck()
 
   const submit = async (e: React.FormEvent) => {
@@ -370,7 +378,9 @@ function AttributionForm({
         subscription_id: subscriptionId.trim(),
         amount,
         third_party_reason: reason.trim() || undefined,
+        request_key: requestKey,
       })
+      setRequestKey(crypto.randomUUID())
       toast.success(t('treasury.imputed'))
       onDone()
     } catch {

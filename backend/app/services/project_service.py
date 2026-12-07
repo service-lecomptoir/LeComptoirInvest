@@ -19,6 +19,7 @@ from app.models.project import Deployment, Project, ProjectReturn
 from app.models.treasury import IN, OUT, BankMovement
 from app.core import matching
 from app.core.i18n import pick
+from app.services.treasury_service import already_written, lock_movement
 
 
 @dataclass(frozen=True)
@@ -121,6 +122,7 @@ async def deploy(
     amount: Decimal,
     decided_by: str,
     note: str | None = None,
+    request_key: uuid.UUID | None = None,
 ) -> Deployment:
     """Send money to a project, against the outgoing transfer that carried it.
 
@@ -147,6 +149,15 @@ async def deploy(
                 f"{project.currency}. A conversion is a dated event, at a stated rate.",
             )
         )
+    # 🔴 THE TRANSFER IS LOCKED BEFORE ITS ROOM IS MEASURED, like every write that spends
+    # it (17 Nov loop, measured on 7 Dec 2026): two deployments of 700 EUR clicked at once
+    # on a transfer of 1 000 EUR each read the room before the other wrote, and both passed.
+    await lock_movement(db, movement)
+    written = await already_written(
+        db, Deployment, request_key, Deployment.bank_movement_id == movement.id
+    )
+    if written is not None:
+        return written
     already = (
         (
             await db.execute(
@@ -170,6 +181,7 @@ async def deploy(
         deployed_on=movement.value_date,
         decided_by=decided_by,
         note=note,
+        request_key=request_key,
     )
     db.add(deployment)
     await db.flush()
@@ -184,6 +196,7 @@ async def record_return(
     capital_amount: Decimal,
     income_amount: Decimal,
     note: str | None = None,
+    request_key: uuid.UUID | None = None,
 ) -> ProjectReturn:
     """Record money coming back, split between the fund's own capital and what was earned.
 
@@ -218,6 +231,13 @@ async def record_return(
             )
         )
 
+    # 🔴 Locked before its room is measured, as a deployment (17 Nov loop, 7 Dec 2026).
+    await lock_movement(db, movement)
+    written = await already_written(
+        db, ProjectReturn, request_key, ProjectReturn.bank_movement_id == movement.id
+    )
+    if written is not None:
+        return written
     already = (
         await db.execute(
             select(ProjectReturn.capital_amount, ProjectReturn.income_amount).where(
@@ -239,6 +259,7 @@ async def record_return(
         currency=movement.currency,
         received_on=movement.value_date,
         note=note,
+        request_key=request_key,
     )
     db.add(returned)
     await db.flush()

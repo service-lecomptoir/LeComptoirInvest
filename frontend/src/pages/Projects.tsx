@@ -266,6 +266,9 @@ function ProjectAction({
   const [valuation, setValuation] = useState('')
   const [basis, setBasis] = useState('')
   const [busy, setBusy] = useState(false)
+  // The request this form sends, named once: sent twice (a second click before the screen
+  // redraws, a replayed request), the server writes it once and answers the row it wrote.
+  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID())
   const { errors, check } = useFieldCheck()
 
   const submit = async (e: React.FormEvent) => {
@@ -287,7 +290,9 @@ function ProjectAction({
           bank_movement_id: movementId.trim(),
           amount,
           note: note.trim() || undefined,
+          request_key: requestKey,
         })
+        setRequestKey(crypto.randomUUID())
         toast.success(t('project.deployed'))
       } else if (what === 'return') {
         await projectsApi.recordReturn(project.id, {
@@ -295,7 +300,9 @@ function ProjectAction({
           capital_amount: capital || '0',
           income_amount: income || '0',
           note: note.trim() || undefined,
+          request_key: requestKey,
         })
+        setRequestKey(crypto.randomUUID())
         toast.success(t('project.returned'))
       } else if (what === 'value') {
         await projectsApi.recordValuation(project.id, {

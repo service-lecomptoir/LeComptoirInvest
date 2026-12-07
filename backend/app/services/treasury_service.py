@@ -102,6 +102,7 @@ async def attribute(
     #: two callers in different timezones, on the same file.
     today: date,
     third_party_reason: str | None = None,
+    request_key: uuid.UUID | None = None,
 ) -> Contribution:
     """Record that this share of this transfer belongs to this subscription.
 
@@ -150,6 +151,11 @@ async def attribute(
     # wrote, and both passed: 1 000 EUR received, 1 400 EUR attributed. The second now
     # waits for the first and measures what it left.
     await lock_movement(db, movement)
+    written = await already_written(
+        db, Contribution, request_key, Contribution.bank_movement_id == movement.id
+    )
+    if written is not None:
+        return written
     already = (
         (
             await db.execute(
@@ -180,6 +186,7 @@ async def attribute(
         third_party_payer=is_third_party,
         third_party_reason=third_party_reason,
         attributed_by=attributed_by,
+        request_key=request_key,
     )
     db.add(contribution)
     await db.flush()
@@ -298,6 +305,31 @@ async def lock_movement(db: AsyncSession, movement: BankMovement) -> None:
     )
 
 
+async def already_written(
+    db: AsyncSession, model, request_key: uuid.UUID | None, *where
+):
+    """The row a request already wrote under its key, or None (a new request, or one that
+    named no key).
+
+    🔴 ONE WRITE PER REQUEST (17 Nov loop, measured on 7 Dec 2026). The screen names each
+    request once per form (`request_key`): sent twice (a second click before the screen
+    redrew, a request the network replayed), a call, an attribution, a deployment or a
+    project return was written twice, and the money counted twice. Asked AFTER the lock of
+    the row the write spends (the transfer, the subscription): the same request sent twice
+    at once waits for the first, then finds what it wrote."""
+    if request_key is None:
+        return None
+    return (
+        (
+            await db.execute(
+                select(model).where(model.request_key == request_key, *where)
+            )
+        )
+        .scalars()
+        .first()
+    )
+
+
 async def next_call_reference(db: AsyncSession) -> str:
     """A reference no open call already carries.
 
@@ -325,6 +357,7 @@ async def open_call(
     amount: Decimal,
     due_on: date,
     called_on: date,
+    request_key: uuid.UUID | None = None,
 ) -> CapitalCall:
     """Ask an investor for part of what they committed.
 
@@ -341,6 +374,11 @@ async def open_call(
         .where(Subscription.id == subscription.id)
         .with_for_update()
     )
+    written = await already_written(
+        db, CapitalCall, request_key, CapitalCall.subscription_id == subscription.id
+    )
+    if written is not None:
+        return written
     already = sum(
         (
             await db.execute(
@@ -372,6 +410,7 @@ async def open_call(
         currency=subscription.currency,
         called_on=called_on,
         due_on=due_on,
+        request_key=request_key,
     )
     db.add(call)
     await db.flush()

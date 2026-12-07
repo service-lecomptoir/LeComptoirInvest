@@ -198,6 +198,8 @@ class AttributionIn(BaseModel):
     amount: Decimal
     capital_call_id: uuid.UUID | None = None
     third_party_reason: str | None = None
+    #: The request, named by the screen once per form: sent twice, it is written once.
+    request_key: uuid.UUID | None = None
 
 
 @router.post("/movements/{movement_id}/attribute", status_code=status.HTTP_201_CREATED)
@@ -242,6 +244,7 @@ async def attribute(
             attributed_by=user.email,
             third_party_reason=data.third_party_reason,
             today=fund_time.platform_today(),
+            request_key=data.request_key,
         )
     except ValueError as exc:
         # 409 rather than 422: nothing about the request is malformed — the fund's state
@@ -264,6 +267,8 @@ class CallIn(BaseModel):
     amount: Decimal
     called_on: date
     due_on: date
+    #: The request, named by the screen once per form: sent twice, it is written once.
+    request_key: uuid.UUID | None = None
 
 
 class CallOut(BaseModel):
@@ -322,6 +327,7 @@ async def open_call(
             amount=data.amount,
             due_on=data.due_on,
             called_on=data.called_on,
+            request_key=data.request_key,
         )
     except ValueError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc

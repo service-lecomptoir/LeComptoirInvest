@@ -167,6 +167,13 @@ class CapitalCall(Base, TimestampMixin):
     #: is the FIRST notice: a fund that overwrote one with the other could no longer say
     #: whether an investor was ever told in the first place.
     last_reminded_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    #: The request that wrote this row, named once per form by the screen: the same
+    #: request sent twice (a second click, a replayed request) finds this row instead of
+    #: writing another (17 Nov loop, measured on 7 Dec 2026). NULL for a request that
+    #: named none, and for every row written before.
+    request_key: Mapped[uuid.UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), nullable=True, index=True
+    )
 
     def __repr__(self) -> str:
         return f"<CapitalCall {self.reference} {self.amount} {self.currency} due {self.due_on}>"
@@ -225,6 +232,13 @@ class Contribution(Base, TimestampMixin):
     #: Who attributed it, and when. An attribution is a decision: on a transfer whose label
     #: is wrong, somebody chose which investor it belonged to.
     attributed_by: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    #: The request that wrote this row, named once per form by the screen: the same
+    #: request sent twice (a second click, a replayed request) finds this row instead of
+    #: writing another (17 Nov loop, measured on 7 Dec 2026). NULL for a request that
+    #: named none, and for every row written before.
+    request_key: Mapped[uuid.UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), nullable=True, index=True
+    )
 
     bank_movement: Mapped["BankMovement"] = relationship("BankMovement", lazy="select")
 

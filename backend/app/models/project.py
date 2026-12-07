@@ -179,6 +179,13 @@ class Deployment(Base, TimestampMixin):
     #: authorised this » is the first question anyone reviewing it asks.
     decided_by: Mapped[str | None] = mapped_column(String(150), nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: The request that wrote this row, named once per form by the screen: the same
+    #: request sent twice (a second click, a replayed request) finds this row instead of
+    #: writing another (17 Nov loop, measured on 7 Dec 2026). NULL for a request that
+    #: named none, and for every row written before.
+    request_key: Mapped[uuid.UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), nullable=True, index=True
+    )
 
     project: Mapped["Project"] = relationship("Project", back_populates="deployments")
 
@@ -224,6 +231,13 @@ class ProjectReturn(Base, TimestampMixin):
     currency: Mapped[str] = mapped_column(String(3), nullable=False, index=True)
     received_on: Mapped[date] = mapped_column(Date, nullable=False)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: The request that wrote this row, named once per form by the screen: the same
+    #: request sent twice (a second click, a replayed request) finds this row instead of
+    #: writing another (17 Nov loop, measured on 7 Dec 2026). NULL for a request that
+    #: named none, and for every row written before.
+    request_key: Mapped[uuid.UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), nullable=True, index=True
+    )
 
     project: Mapped["Project"] = relationship("Project", back_populates="returns")
 

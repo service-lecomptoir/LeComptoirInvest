@@ -285,6 +285,10 @@ async def decide(
         request_id,
         pick("Demande introuvable.", "Request not found."),
     )
+    # 🔴 HELD, THEN READ (17 Nov loop, measured on 7 Dec 2026): the same request accepted
+    # twice at once read « pending » twice and bound the investor by two engagements. The
+    # second decision now waits for the first and reads what it decided.
+    await db.refresh(request, with_for_update=True)
     if request.status != REQUEST_PENDING:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
@@ -417,6 +421,9 @@ async def convert(
         subscription_id,
         pick("Souscription introuvable.", "Subscription not found."),
     )
+    # 🔴 HELD, THEN READ (17 Nov loop, measured on 7 Dec 2026): a loan converted twice at
+    # once opened two equity lines. The second conversion now waits and reads it closed.
+    await db.refresh(loan, with_for_update=True)
     if not loan.is_open:
         raise HTTPException(
             status.HTTP_409_CONFLICT,

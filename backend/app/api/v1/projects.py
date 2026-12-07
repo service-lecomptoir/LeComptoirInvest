@@ -115,6 +115,8 @@ class DeployIn(BaseModel):
     bank_movement_id: uuid.UUID
     amount: Decimal
     note: str | None = None
+    #: The request, named by the screen once per form: sent twice, it is written once.
+    request_key: uuid.UUID | None = None
 
 
 @router.post("/{project_id}/deployments", status_code=status.HTTP_201_CREATED)
@@ -142,6 +144,7 @@ async def deploy(
             amount=data.amount,
             decided_by=user.email,
             note=data.note,
+            request_key=data.request_key,
         )
     except ValueError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
@@ -155,6 +158,8 @@ class ReturnIn(BaseModel):
     capital_amount: Decimal
     income_amount: Decimal
     note: str | None = None
+    #: The request, named by the screen once per form: sent twice, it is written once.
+    request_key: uuid.UUID | None = None
 
 
 @router.post("/{project_id}/returns", status_code=status.HTTP_201_CREATED)
@@ -182,6 +187,7 @@ async def record_return(
             capital_amount=data.capital_amount,
             income_amount=data.income_amount,
             note=data.note,
+            request_key=data.request_key,
         )
     except ValueError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
