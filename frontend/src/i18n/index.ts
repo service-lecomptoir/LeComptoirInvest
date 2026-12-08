@@ -92,4 +92,11 @@ const markPageLanguage = (lng: string) => {
 i18n.on('languageChanged', markPageLanguage)
 markPageLanguage(i18n.resolvedLanguage || i18n.language)
 
+/** Switch the UI language: the name the shared language picker calls in every product
+ *  (`components/common/LanguageSwitcher.tsx`, the same file everywhere). The four catalogues
+ *  ship with the application: nothing to load first. */
+export async function setLanguage(code: string): Promise<void> {
+  await i18n.changeLanguage(resolveLang(code))
+}
+
 export default i18n

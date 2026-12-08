@@ -14,7 +14,9 @@ const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8')
 
 describe('the language button', () => {
   it('keeps the language in the account of whoever is signed in', () => {
-    const picker = read('components/common/LanguageSwitcher.tsx')
+    // The picker is a shared core: what it does besides the screen is the product's, here.
+    expect(read('components/common/LanguageSwitcher.tsx')).toContain('keepInAccount(code)')
+    const picker = read('lib/keepLanguageInAccount.ts')
     expect(picker).toMatch(/useAuthStore\(\(?s\)? => s\.isAuthenticated\)/)
     expect(picker).toMatch(/if \(isAuthenticated\) authApi\.setLocale\(code\)\.catch\(\(\) => \{\}\)/)
   })
