@@ -15,7 +15,8 @@ ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
 # ── Production (nginx static) ─────────────────────────────────────────────────
-FROM nginx:1.25-alpine AS production
+# nginx's maintained stable branch (1.30, nginx.org); older branches get no security fixes.
+FROM nginx:1.30-alpine AS production
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx-spa.conf /etc/nginx/conf.d/default.conf
 # 🔴 THE CONFIGURATION IS CHECKED WHERE IT IS BUILT: a server block nginx refuses fails the
